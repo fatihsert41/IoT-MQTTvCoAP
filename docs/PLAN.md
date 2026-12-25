@@ -41,7 +41,7 @@ Temel koşul: 128 B veri, 40 ms RTT, 250 kbps, saniyede 10 mesaj.
 | `aralik` | Gönderim aralığı | 50, 100, 200, 500, 1000 ms | %10 |
 | `zor` | Kötü bağlantı | 80 ms RTT, 125 kbps | %10 |
 
-Her koşul 10 farklı başlangıç değeriyle tekrarlanır. Tablolarda ortalama ve %95 güven aralığı verilir.
+Her koşul 10 farklı başlangıç değeriyle, tekrar başına 1.500 mesajla çalıştırılır. Tablolarda tekrarların **medyanı ile en düşük ve en yüksek değeri** verilir. Yüksek kayıpta tek bir uzun TCP beklemesi ortalamayı tek başına değiştirebildiği için ortalama kullanılmaz.
 
 ## ESP32 deneyi
 
