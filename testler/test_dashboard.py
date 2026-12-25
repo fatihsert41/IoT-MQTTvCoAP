@@ -1,11 +1,15 @@
-from pathlib import Path
+import json
+import threading
+import urllib.error
+import urllib.request
 
 import pandas as pd
 import pytest
 
+from dashboard.sunucu import SONUC, canli_kosu, sunucu, veri_hazirla
 from dashboard.veri import SUTUNLAR, karsilastir, oku, ozetle
 
-KOK = Path(__file__).resolve().parents[1]
+KOSUL = dict(veri_bayt=128, kayip_yuzde=20, rtt_ms=40, bant_kbps=250, aralik_ms=100)
 
 
 def satir(**ek):
@@ -60,30 +64,66 @@ def test_olculmeyen_enerji_sifir_olmaz(tmp_path):
     assert ozetle(d, "enerji_mj_mesaj").empty
 
 
-def _panel():
-    return pytest.importorskip("streamlit.testing.v1").AppTest.from_file(
-        str(KOK / "dashboard" / "app.py"), default_timeout=60)
+def test_panel_verisi_gercek_sonuclarla_hazirlanir():
+    v = veri_hazirla()
+    json.dumps(v, allow_nan=False)
+    assert len(v["sim"]) == 24 * 6
+    r = next(r for r in v["sim"] if r["deney"] == "kayip" and r["kayip_yuzde"] == 0
+             and r["protokol"] == "COAP_NON")
+    assert r["bayt_mesaj"]["deger"] == 171
+    assert "enerji_mj_mesaj" not in r  # simülasyon enerji üretmez
 
 
-def test_panel_butun_deneylerde_hatasiz_acilir():
-    at = _panel().run()
-    assert not at.exception and not at.error
-    for deney in ("rtt", "boyut", "aralik", "zor", "kayip"):
-        at.selectbox[0].select(deney).run()
-        assert not at.exception, deney
-    assert any("henüz yok" in i.value for i in at.info)
+def test_esp32_verisi_eslesir(tmp_path):
+    (tmp_path / "simulasyon.csv").write_bytes((SONUC / "simulasyon.csv").read_bytes())
+    yaz(tmp_path / "esp32.csv", satir(enerji_mj_mesaj=40), satir(kayip_yuzde=3))
+    v = veri_hazirla(tmp_path)
+    json.dumps(v, allow_nan=False)
+    f = {r["kayip_yuzde"]: r for r in v["fark"] if r["olcut"] == "islem_p95_ms"}
+    assert f[20]["esp32"] == 100 and f[20]["simulasyon"] > 1000
+    assert f[3]["simulasyon"] is None and f[3]["fark"] is None
 
 
-def test_panel_esp32_verisiyle_acilir(tmp_path, monkeypatch):
-    """Uydurma ölçüm yalnızca geçici klasörde kullanılır."""
-    import dashboard.veri as v
-    esp = yaz(tmp_path / "esp32.csv", satir(enerji_mj_mesaj=40), satir(kayip_yuzde=0),
-              satir(protokol="COAP_CON_AYARLI", enerji_mj_mesaj=35))
-    gercek = v.oku
-    monkeypatch.setattr(v, "oku", lambda y, k: gercek(esp if k == "esp32" else y, k))
-    import streamlit as st
-    st.cache_data.clear()
-    at = _panel().run()
-    st.cache_data.clear()
-    assert not at.exception and not at.error
-    assert not any("henüz" in i.value for i in at.info)
+def test_canli_kosu_alti_ayari_dondurur():
+    c = canli_kosu(KOSUL)
+    assert len(c["satirlar"]) == 6 and all(len(s) == 500 for s in c["seri"].values())
+    assert None in c["seri"]["COAP_NON"] and None not in c["seri"]["MQTT_QOS1"]
+    assert c == canli_kosu(KOSUL) != canli_kosu(KOSUL | {"tohum": 2})
+
+
+@pytest.mark.parametrize("ek", [dict(kayip_yuzde=99), dict(rtt_ms="40"), dict(aralik_ms=None),
+                                dict(veri_bayt=True), dict(rtt_ms=float("nan")), dict(tohum=1.5)])
+def test_canli_kosu_gecersiz_degeri_reddeder(ek):
+    with pytest.raises(ValueError):
+        canli_kosu(KOSUL | ek)
+
+
+@pytest.fixture
+def adres():
+    s = sunucu(0)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{s.server_port}"
+    s.shutdown()
+    s.server_close()
+
+
+def _gonder(url, govde, tur="application/json"):
+    istek = urllib.request.Request(url, govde, {"Content-Type": tur})
+    try:
+        with urllib.request.urlopen(istek, timeout=30) as r:
+            return r.status, json.load(r)
+    except urllib.error.HTTPError as h:
+        return h.code, json.load(h)
+
+
+def test_sunucu(adres):
+    for yol in ("/", "/app.js", "/grafik.js", "/stil.css", "/api/veri"):
+        with urllib.request.urlopen(adres + yol, timeout=30) as r:
+            assert r.status == 200
+    for yol in ("/../sunucu.py", "/%2e%2e/sunucu.py"):
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(adres + yol, timeout=30)
+    assert _gonder(adres + "/api/kosu", json.dumps(KOSUL).encode())[0] == 200
+    assert _gonder(adres + "/api/kosu", b"bozuk")[0] == 400
+    assert _gonder(adres + "/api/kosu", b"{}", "text/plain")[0] == 415
+    assert _gonder(adres + "/api/kosu", b" " * 3000)[0] == 413
