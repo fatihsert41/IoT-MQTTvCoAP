@@ -21,7 +21,7 @@ Tam çalıştırma 24 koşul × 6 ayar × 10 tekrar × 1.500 mesaj = **2,16 mily
 
 ## İlk sonuçlar
 
-128 B veri, 40 ms RTT, 250 kbps, saniyede 10 mesaj. On tekrarın medyanı:
+128 B veri, 40 ms RTT, 250 kbps, saniyede 10 mesaj. On tekrarın medyanı; teslim oranı bütün mesajlar üzerinden:
 
 | Ayar | Bayt/mesaj, %0 kayıp | İşlem p95, %0 | Teslim, %20 kayıp | İşlem p95, %20 (en düşük - en yüksek) |
 |---|---:|---:|---:|---:|
@@ -29,7 +29,7 @@ Tam çalıştırma 24 koşul × 6 ayar × 10 tekrar × 1.500 mesaj = **2,16 mily
 | CoAP CON ayarlı | 205 | 56 ms | %99,96 | 918 ms (889 - 933) |
 | CoAP CON RFC | 205 | 56 ms | %99,95 | 8.654 ms (8.424 - 11.283) |
 | MQTT QoS 0 | 220 | 32 ms | %100 | 7.228 ms (2.350 - 18.922) |
-| MQTT QoS 1 | 266 | 56 ms | %100 | 1.912 ms (1.455 - 9.513) |
+| MQTT QoS 1 | 266 | 56 ms | %100 | 1.911 ms (1.455 - 9.513) |
 | MQTT QoS 2 | 354 | 103 ms | %100 | 3.430 ms (2.443 - 22.729) |
 
 - **Tek kazanan yok.** %5 kayıpta MQTT QoS 1'in p95 değeri (255 ms) ayarlı CoAP CON'dan (302 ms) düşük. %10 ve üstünde saniyede 10 mesajla sıralama tersine dönüyor.
