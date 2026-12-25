@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Wi-Fi adı ve şifresi repoya girmez
+**/gizli.h
+.streamlit/secrets.toml
+
+# Ham ağ kayıtları
+*.pcap
