@@ -14,6 +14,12 @@ Kabloları enerji kesikken bağla. İki devrede de INA219: VCC → Uno 5V, GND �
 - **Doğrulama:** 5V kaynak (+) → VIN+, VIN− → 330 Ω → GND
 - **ESP32:** 5V kaynak (+) → VIN+, VIN− → ESP32 5V/VIN, ESP32 GND → ortak GND. ESP32'nin USB'si takılı olmaz.
 
+Kuş bakışı çizim ve bağlantı sırası panelin **Devre** ekranında. Çizim prototiptir, pinleri kartın üstündeki yazıya göre bağla.
+
+![330 Ω denemesi](../docs/devre-330ohm.png)
+
+![ESP32 ölçümü](../docs/devre-esp32.png)
+
 ## Doğrulama
 
 `uno_enerji.ino` yüklendikten sonra, `IoT-MQTTvCoAP` klasöründe:
