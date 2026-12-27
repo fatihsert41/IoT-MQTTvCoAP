@@ -120,7 +120,8 @@ export function arduinoEkrani(ekran) {
     }
     ciz();
   }
-  const birak = a => json({islem: 'birak', istemci: a.kim}, true);
+  // Oturum ve sıra gitmezse sunucu bütün satırları yeniden yollar, ekranda ikişer olurlar.
+  const birak = a => json({islem: 'birak', istemci: a.kim, oturum: v?.oturum, sira: satirlar.at(-1)?.sira}, true);
   async function yokla(a, islem, secili) {
     if (a !== aktif) return;
     try {

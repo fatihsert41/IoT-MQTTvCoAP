@@ -29,7 +29,8 @@ def test_dosya_yoksa_bos(tmp_path):
     assert oku(tmp_path / "yok.csv", "esp32").empty
 
 
-@pytest.mark.parametrize("ek", [dict(kaynak="simulasyon"), dict(protokol="HTTP"), dict(teslim=301)])
+@pytest.mark.parametrize("ek", [dict(kaynak="simulasyon"), dict(protokol="HTTP"), dict(teslim=301),
+                                dict(teslim=-5), dict(tekrar="abc")])
 def test_bozuk_veri_reddedilir(tmp_path, ek):
     with pytest.raises(ValueError):
         oku(yaz(tmp_path / "e.csv", satir(**ek)), "esp32")
