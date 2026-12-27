@@ -8,6 +8,7 @@ const YOL = [
     ['bitti', 'Bilgisayardaki araçlar', 'Arduino IDE ile Uno ve ESP32 desteği, Mosquitto, aiocoap, tcpdump'],
     ['bitti', 'Sunucular, kayıp ve trafik kaydı', 'Bilgisayar içinde iki protokolle denendi'],
     ['bitti', 'Devre tasarımı', 'Kuş bakışı prototip ve şema'],
+    ['bitti', 'Yazdırılabilir devre raporu', 'İki prototipin çizimi ve kurulum adımları'],
     ['bitti', 'Canlı Arduino ekranı', 'Sahte seri portla sınandı, gerçek kartla henüz denenmedi'],
     ['bitti', 'Panelde otomatik veri yenileme', 'Sonuç dosyaları değişince grafikler yenilenir'],
   ]},
