@@ -16,6 +16,9 @@ class Port:
     def __exit__(self, *a):
         pass
 
+    def reset_input_buffer(self):
+        pass
+
     def readline(self):
         return self.satir.pop(0) if self.satir else b""
 
@@ -34,6 +37,17 @@ HAZIR = "# HAZIR enerji-1"
 def test_eski_satirlar_atlanir_ve_sure_dolunca_durur():
     r = list(e.satirlar(Port("7,1000", satir(41), HAZIR, *(satir(i) for i in range(9))), 0.5))
     assert [x["sira"] for x in r] == [0, 1, 2, 3, 4]
+
+
+def test_hazirdan_once_bos_satir_kaydi_durdurmaz():
+    assert len(list(e.satirlar(Port("", HAZIR, satir(0)), 0.1))) == 1
+
+
+def test_eski_hata_satiri_yeni_kaydi_durdurmaz(tmp_path, monkeypatch):
+    p = Port("# HATA I2C")
+    p.reset_input_buffer = lambda: setattr(p, "satir", Port(HAZIR, satir(0)).satir)
+    monkeypatch.setattr(e.serial, "Serial", lambda *a, **k: p)
+    assert len(e.kaydet("X", 0.1, tmp_path / "a.csv")) == 1
 
 
 @pytest.mark.parametrize("gelen", [
@@ -75,6 +89,17 @@ def test_dogrulama():
     assert not e.dogrula(kayit(17000), kayit(0), 330)["gecti"]
     with pytest.raises(ValueError):
         e.dogrula(kayit(0, 0), kayit(0), 330)
+
+
+@pytest.mark.parametrize("akim, metin", [(-60, "direnç"), (-15152, "ters"), (15152, "")])
+def test_akim_ipucu(akim, metin):
+    ipucu = e.akim_ipucu(e.dogrula(kayit(akim), kayit(0), 330))
+    assert metin in ipucu and bool(ipucu) == bool(metin)
+
+
+def test_kaynak_kapaliyken_alinan_sifir_reddedilir():
+    with pytest.raises(ValueError, match="Sıfır kaydı"):
+        e.dogrula(kayit(15152), kayit(0, 0), 330)
 
 
 def test_port_yalnizca_tek_usb_kartinda_secilir():
