@@ -1,10 +1,14 @@
 """Panelde çizilen devrenin elektriksel olarak istenen devre olduğunu denetler."""
 import json
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
-D = json.loads((Path(__file__).parents[1] / "dashboard/web/devre.json").read_text(encoding="utf-8"))
+KOK = Path(__file__).resolve().parents[1]
+WEB = KOK / "dashboard/web"
+D = json.loads((WEB / "devre.json").read_text(encoding="utf-8"))
 GND = {"uno:GND", "ina:GND", "kaynak:-"}
 ORTAK = [{"uno:5V", "ina:VCC"}, {"uno:A4", "ina:SDA"}, {"uno:A5", "ina:SCL"},
          {"kaynak:+", "ina:VIN+"}]
@@ -50,3 +54,28 @@ def test_bir_delige_tek_uc_girer(kurulum):
 @pytest.mark.parametrize("kurulum", D["kurulumlar"])
 def test_kaynagin_artisi_en_son(kurulum):
     assert D["kurulumlar"][kurulum]["baglantilar"][-1] == "kaynak_arti"
+
+
+def test_rapor_komutlari_donanim_belgesindekiyle_ayni():
+    donanim = (KOK / "hardware/README.md").read_text(encoding="utf-8")
+    rapor = (WEB / "rapor.html").read_text(encoding="utf-8")
+    komutlar = [s for s in donanim.splitlines() if s.startswith(".\\.venv\\Scripts\\python.exe")]
+    assert len(komutlar) == 2
+    assert all(f"<code>{s}</code>" in rapor for s in komutlar)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node yok")
+def test_raporda_cizimler_ve_tablo_ortak_veriden_gelir():
+    betik = """
+        import {readFileSync} from 'node:fs';
+        import {raporBolumleri} from './dashboard/web/rapor.js';
+        const V = JSON.parse(readFileSync('./dashboard/web/devre.json', 'utf8'));
+        V.baglantilar.vcc.ad[0] = 'Test ucu';
+        process.stdout.write(raporBolumleri(V));
+    """
+    r = subprocess.run(["node", "--input-type=module", "-e", betik],
+                       cwd=KOK, capture_output=True, text=True, encoding="utf-8", check=True)
+    assert r.stdout.count("<svg ") == 4
+    assert r.stdout.count("<td>Test ucu</td>") == 2
+    assert r.stdout.count("<title>1. Test ucu ile INA219 VCC</title>") == 4
+    assert r.stdout.count("<tr>") == 2 + sum(len(k["baglantilar"]) for k in D["kurulumlar"].values())
