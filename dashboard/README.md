@@ -18,9 +18,12 @@ Tarayıcı kendiliğinden http://localhost:8501 adresini açar. Panel yalnızca 
 | 7 | ESP32 | Aynı koşulda simülasyon ve ölçüm, enerji dahil |
 | 8 | Yol haritası | İşler, günler ve durumları |
 | 9 | Yöntem | Ölçüm tanımları ve modelin sınırları |
+| 0 | Canlı Arduino | Arduino Uno ve INA219 ölçümleri |
 | F | | Tam ekran |
 
 `sonuclar/esp32.csv` eklenince ESP32 ekranı kendiliğinden dolar. Panel, sekme görünürken sonuç dosyalarını birkaç saniyede bir kontrol eder. Yazımı süren dosya için son gösterilen veri kalır. Köşedeki **Veri** saati ekrandaki dosyaların son değişim zamanıdır. Biçim [VERI_BICIMI.md](../docs/VERI_BICIMI.md) dosyasında.
+
+**Canlı Arduino** ekranı açıkken Uno USB üzerinden bulunur. Birden çok kart varsa Uno’nun portunu seç. Son 600 satır bellekte tutulur. Görüntüyü dondurmak okumayı sürdürür. **Bağlantıyı bırak** düğmesi portu kapatır. Ekrandan çıkınca, sekme gizlenince veya yoklamalar üç saniye kesilince port bırakılır. Resmî deney kaydı `hardware.enerji kaydet` ile alınır.
 
 ## Dosyalar
 
@@ -28,6 +31,7 @@ Tarayıcı kendiliğinden http://localhost:8501 adresini açar. Panel yalnızca 
 |---|---|
 | `veri.py` | Sonuç dosyalarını okur, denetler, özetler ve eşleştirir |
 | `sunucu.py` | Yerel sunucu, sonuç sürümü ve canlı deney |
+| `arduino.py`, `web/canli.js` | Uno bağlantısı ve Canlı ekranı |
 | `web/app.js` | Ekranlar |
 | `web/grafik.js` | SVG grafikler |
 | `web/devre.json` | Devrenin bağlantı listesi. Çizim ve `testler/test_devre.py` bunu kullanır |

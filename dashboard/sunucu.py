@@ -16,6 +16,7 @@ import pandas as pd
 from simulasyon.calistir import ozet
 from simulasyon.protokoller import ONAYSIZ, PROTOKOLLER, Kosul, kosu
 
+from .arduino import Arduino
 from .veri import ADLAR, KOSUL, OLCUTLER, karsilastir, oku, ozetle
 
 WEB = Path(__file__).parent / "web"
@@ -141,8 +142,9 @@ class Istek(SimpleHTTPRequestHandler):
     extensions_map = SimpleHTTPRequestHandler.extensions_map | {
         ".js": "text/javascript", ".woff2": "font/woff2"}
 
-    def __init__(self, *a, sonuc=SONUC, **k):
+    def __init__(self, *a, sonuc=SONUC, arduino=None, **k):
         self.sonuc = sonuc
+        self.arduino = arduino
         super().__init__(*a, directory=str(WEB), **k)
 
     def _json(self, kod, govde):
@@ -172,7 +174,7 @@ class Istek(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
-        if self.path != "/api/kosu":
+        if self.path not in ("/api/kosu", "/api/arduino"):
             return self._json(404, {"hata": "Bulunamadı"})
         # Başka sitelerin tarayıcı üzerinden istek göndermesini engeller.
         if self.headers.get_content_type() != "application/json":
@@ -181,7 +183,8 @@ class Istek(SimpleHTTPRequestHandler):
         if not boy.isdigit() or int(boy) > 2000:
             return self._json(413, {"hata": "İstek çok büyük"})
         ham = self.rfile.read(int(boy))
-        self._yanitla(lambda: canli_kosu(json.loads(ham)), 400)
+        is_ = canli_kosu if self.path == "/api/kosu" else self.arduino.istek
+        self._yanitla(lambda: is_(json.loads(ham)), 400)
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")
@@ -191,8 +194,18 @@ class Istek(SimpleHTTPRequestHandler):
         pass
 
 
-def sunucu(port, sonuc=SONUC):
-    return ThreadingHTTPServer(("127.0.0.1", port), partial(Istek, sonuc=sonuc))
+class PanelSunucusu(ThreadingHTTPServer):
+    def server_close(self):
+        self.arduino.kapat()
+        super().server_close()
+
+
+def sunucu(port, sonuc=SONUC, arduino=None):
+    arduino = arduino if arduino is not None else Arduino()
+    s = PanelSunucusu(("127.0.0.1", port), partial(Istek, sonuc=sonuc, arduino=arduino))
+    s.arduino = arduino
+    arduino.baslat()
+    return s
 
 
 def main():

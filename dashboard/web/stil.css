@@ -180,4 +180,14 @@ tr.elendi td{color:var(--yazi3)}
 @media(max-width:960px){.yol>li{grid-template-columns:minmax(0,1fr);gap:8px}.adimcubuk{flex-wrap:wrap}.adimcubuk p{order:9;flex-basis:100%}.tam{display:none}}
 
 #veri-zamani{position:fixed;right:12px;bottom:8px;z-index:4;padding:4px 9px;border:1px solid var(--cizgi);border-radius:8px;background:var(--yuzey);color:var(--yazi2);font-size:12px}
+.arduino-durum{margin-bottom:18px;overflow-wrap:anywhere}
+.arduino-durum .arac{margin:12px 0;gap:8px}
+.arduino-durum code{overflow-wrap:anywhere}
+.arduino-olcum strong{font-size:clamp(27px,5vw,42px);overflow-wrap:anywhere}
+.arduino-grafikler{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+.arduino-grafikler svg{display:block;width:100%;margin-top:8px}
+.arduino-grafikler text{fill:var(--yazi2);font:11px var(--govde)}
+.arduino-eski .arduino-olcum,.arduino-eski .iz{opacity:.6}
+@media(max-width:960px){.arduino-grafikler{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.arduino-olcum{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 @media(max-width:680px){#veri-zamani{position:static;width:max-content;margin:0 auto 16px}}

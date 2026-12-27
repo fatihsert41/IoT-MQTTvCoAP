@@ -131,6 +131,29 @@ def test_sunucu(adres):
         assert json.load(r) == veri_surumu(SONUC)
 
 
+def test_arduino_ucu_yalnizca_json_post_kabul_eder():
+    from dashboard.arduino import Arduino
+
+    def acilamaz(*a, **k):
+        pytest.fail("Seri port açılmamalı")
+
+    with sunucu(0, arduino=Arduino(acilamaz, lambda: [])) as s:
+        t = threading.Thread(target=s.serve_forever)
+        t.start()
+        adres = f"http://127.0.0.1:{s.server_port}/api/arduino"
+        try:
+            with pytest.raises(urllib.error.HTTPError) as hata:
+                urllib.request.urlopen(adres, timeout=5)
+            assert hata.value.code == 404
+            assert _gonder(adres, b"{}", "text/plain")[0] == 415
+            istek = dict(istemci="test", islem="baglan", port="COM12")
+            assert _gonder(adres, json.dumps(istek).encode())[0] == 400
+            assert _gonder(adres, b'{"istemci":"test","islem":"izle"}')[1]["durum"] == "kapali"
+        finally:
+            s.shutdown()
+            t.join()
+
+
 def test_surume_ekleme_degisme_ve_silme_yansir(tmp_path):
     (tmp_path / "simulasyon.csv").write_bytes((SONUC / "simulasyon.csv").read_bytes())
     once = veri_surumu(tmp_path)

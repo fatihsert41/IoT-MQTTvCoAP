@@ -16,6 +16,8 @@ Kabloları enerji kesikken bağla. İki devrede de INA219: VCC → Uno 5V, GND �
 
 Kuş bakışı çizim ve bağlantı sırası panelin **Devre** ekranında. Çizim prototiptir, pinleri kartın üstündeki yazıya göre bağla.
 
+Uno'yu USB ile taktığında panelin **Canlı Arduino** ekranından gelen satırları görebilirsin. Arduino IDE ile yüklemeden veya aşağıdaki komutları çalıştırmadan önce **Bağlantıyı bırak** düğmesine bas. Panelin CSV çıktısı önizleme içindir. Resmî deney kaydını `hardware.enerji kaydet` alır.
+
 ![330 Ω denemesi](../docs/devre-330ohm.png)
 
 ![ESP32 ölçümü](../docs/devre-esp32.png)
