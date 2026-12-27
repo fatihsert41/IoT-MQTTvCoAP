@@ -3,6 +3,7 @@
 Kullanım: python -m dashboard [--port 8501] [--tarayici-acma]
 """
 import argparse
+import csv
 import json
 import math
 import webbrowser
@@ -20,6 +21,7 @@ from .veri import ADLAR, KOSUL, OLCUTLER, karsilastir, oku, ozetle
 WEB = Path(__file__).parent / "web"
 SONUC = Path(__file__).resolve().parents[1] / "sonuclar"
 CANLI_TEKRAR, CANLI_MESAJ = 5, 500
+VERI_DOSYALARI = ("simulasyon.csv", "esp32.csv", "simulasyon_dagilim.csv")
 SINIR = {"veri_bayt": (32, 1024), "kayip_yuzde": (0, 40), "rtt_ms": (5, 500),
          "bant_kbps": (50, 1000), "aralik_ms": (20, 2000)}
 
@@ -69,6 +71,38 @@ def veri_hazirla(klasor=SONUC):
                  "esp_kosu": len(esp), "esp_mesaj": int(esp["gonderilen"].sum())},
         "sinir": SINIR,
     })
+
+
+def veri_surumu(klasor):
+    imza = {}
+    for ad in VERI_DOSYALARI:
+        try:
+            bilgi = (klasor / ad).stat()
+        except FileNotFoundError:
+            continue
+        imza[ad] = [str(bilgi.st_mtime_ns), bilgi.st_size]
+    return {"surum": imza, "zaman_ms": max((int(s[0]) // 1_000_000 for s in imza.values()), default=None)}
+
+
+def guncel_veri(klasor):
+    once = veri_surumu(klasor)
+    # Yazımı bitmemiş son satırı pandas eksik hücrelerle kabul edebilir.
+    for ad, (_, boyut) in once["surum"].items():
+        with (klasor / ad).open("rb") as f:
+            if boyut:
+                f.seek(-1, 2)
+            if f.read(1) != b"\n":
+                raise ValueError(f"{ad}: Dosya yazımı tamamlanmadı.")
+        with (klasor / ad).open(encoding="utf-8-sig", newline="") as f:
+            satir = csv.reader(f, strict=True)
+            baslik = next(satir)
+            ilk = next((s for s in satir if s), [])
+            if len(ilk) != len(baslik) or not ilk or any(len(s) != len(baslik) for s in satir if s):
+                raise ValueError(f"{ad}: Eksik satır var.")
+    veri = veri_hazirla(klasor)
+    if once != veri_surumu(klasor):
+        raise ValueError("Sonuç dosyaları değişiyor. Yeniden denenecek.")
+    return veri | once
 
 
 def canli_kosu(istek):
@@ -121,13 +155,19 @@ class Istek(SimpleHTTPRequestHandler):
 
     def _yanitla(self, is_, hata_kodu):
         try:
-            self._json(200, is_())
-        except (ValueError, KeyError) as hata:
-            self._json(hata_kodu, {"hata": str(hata)})
+            kod, govde = 200, is_()
+        except (ValueError, KeyError, OSError, csv.Error) as hata:
+            kod, govde = hata_kodu, {"hata": str(hata)}
+        try:
+            self._json(kod, govde)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def do_GET(self):
         if self.path == "/api/veri":
-            self._yanitla(lambda: veri_hazirla(self.sonuc), 500)
+            self._yanitla(lambda: guncel_veri(self.sonuc), 500)
+        elif self.path == "/api/veri-surumu":
+            self._yanitla(lambda: veri_surumu(self.sonuc), 500)
         else:
             super().do_GET()
 

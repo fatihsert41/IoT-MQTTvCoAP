@@ -23,7 +23,7 @@ const KOSUL = {veri_bayt: v => `${sayi(v)} B veri`, kayip_yuzde: v => `%${sayi(v
 const GECIKME = ['teslim_p95_ms', 'islem_p95_ms', 'islem_p50_ms'];
 const SIM_OLCUT = ['islem_p95_ms', 'teslim_p95_ms', 'islem_p50_ms', 'teslim_orani', 'bayt_mesaj'];
 
-let V;
+let V, veriHatasi;
 const D = {kayip: 20, deney: 'kayip', olcut: 'islem_p95_ms', acik: new Set(Object.keys(STIL)), aralik: false,
   a: 'COAP_CON_AYARLI', b: 'MQTT_QOS1', vsOlcut: 'islem_p95_ms', espOlcut: 'islem_p95_ms', canliSeri: new Set(['COAP_CON_AYARLI', 'MQTT_QOS1']),
   kosul: {veri_bayt: 128, kayip_yuzde: 20, rtt_ms: 40, bant_kbps: 250, aralik_ms: 100}, tohum: 0, canli: null,
@@ -111,7 +111,7 @@ const EKRAN = {
     f.onsubmit = o => { o.preventDefault(); canliCalistir(); };
     D.canli ? canliCiz() : canliCalistir();
   }],
-  devre: ['Devre', () => { ekran.innerHTML = ''; devreEkrani(ekran, {dugmeler, bagla}).catch(h => { ekran.innerHTML = `<p class="uyari"><b>Devre çizilemedi.</b> ${kacis(h.message)}</p>`; }); }],
+  devre: ['Devre', () => { ekran.innerHTML = ''; devreEkrani(ekran, {dugmeler, bagla}).catch(h => { if (location.hash === '#devre') ekran.innerHTML = `<p class="uyari"><b>Devre çizilemedi.</b> ${kacis(h.message)}</p>`; }); }],
   esp32: ['ESP32', espCiz],
   yol: ['Yol haritası', () => yolEkrani(ekran, V)],
   yontem: ['Yöntem', () => {
@@ -149,6 +149,10 @@ function deneyCiz() {
   const k = $('#icerik'), d = DENEY[D.deney], acik = P().filter(p => D.acik.has(p)), R = V.sim.filter(r => r.deney === D.deney);
   $('#ol').hidden = $('.anahtar').hidden = D.deney === 'zor';
   if (D.deney === 'zor') {
+    if (acik.some(p => !V.dagilim[p]?.length)) {
+      k.innerHTML = '<p class="not">Seçilen ayarlar için gecikme dağılımı yok.</p>';
+      return;
+    }
     k.innerHTML = `<h2>İşlem gecikmesinin dağılımı</h2><p class="not">${kosulYaz(R[0])}. Sola yakın eğri daha hızlıdır. Kaybolan mesajlar dahil değildir. Yatay eksen logaritmik.</p><div class="cizim"></div>`;
     // Eğri ters çevrilir: imleç yüzdeliğe değil süreye göre gezer.
     const izgara = Array.from({length: 90}, (_, i) => 30 * 1.075 ** i), en = Math.max(...acik.map(p => V.dagilim[p].at(-1)[0]));
@@ -243,13 +247,25 @@ function espCiz() {
   for (const g of ekran.querySelectorAll('[data-i]')) satirlar(g, {veri: veri.slice(g.dataset.i * 2, g.dataset.i * 2 + 2), tur: 'cubuk', yaz: v => yaz(o, v), ad: ol.ad});
 }
 
+const ekranId = () => Object.hasOwn(EKRAN, location.hash.slice(1)) ? location.hash.slice(1) : 'ozet';
+const bagimsiz = ['devre'];
+function ekranCiz(id) {
+  if (V || bagimsiz.includes(id)) EKRAN[id][1]();
+  else ekran.innerHTML = veriHatasi ? `<p class="uyari"><b>Sonuçlar okunamadı.</b> ${kacis(veriHatasi)}</p>`
+    : '<p class="yukleniyor">Sonuçlar yükleniyor</p>';
+}
 function git() {
-  const id = EKRAN[location.hash.slice(1)] ? location.hash.slice(1) : 'ozet';
+  const id = ekranId();
   gizle();
-  for (const a of document.querySelectorAll('#menu a')) a.hash === '#' + id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  for (const a of document.querySelectorAll('#menu a')) {
+    if (a.hash === '#' + id) {
+      a.setAttribute('aria-current', 'page');
+      a.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    } else a.removeAttribute('aria-current');
+  }
   document.title = `${EKRAN[id][0]} · MQTT ve CoAP`;
   ekran.classList.remove('giris'); void ekran.offsetWidth; ekran.classList.add('giris');
-  EKRAN[id][1](); scrollTo(0, 0);
+  ekranCiz(id); scrollTo(0, 0);
 }
 document.getElementById('menu').innerHTML = Object.entries(EKRAN).map(([id, [ad]]) => `<a href="#${id}">${ad}</a>`).join('');
 addEventListener('hashchange', git);
@@ -261,7 +277,60 @@ addEventListener('keydown', o => {
   if (o.key.toLowerCase() === 'f' && !o.repeat) return tamEkran();
   const id = Object.keys(EKRAN)[+o.key - 1]; if (id) location.hash = id;
 });
-try {
-  const y = await fetch('api/veri'); V = await y.json(); if (!y.ok) throw Error(V.hata);
-  git();
-} catch (h) { ekran.innerHTML = `<p class="uyari"><b>Sonuçlar okunamadı.</b> ${kacis(h.message)}</p>`; }
+
+const guncelle = {ozet: ozetCiz, deneyler: deneyCiz, karsi: karsiCiz, hangisi: hangisiCiz, esp32: espCiz};
+const damga = document.querySelector('#veri-zamani time');
+const oku = async (yol, signal) => {
+  const y = await fetch(yol, {signal}), v = await y.json();
+  if (!y.ok) throw Error(v.hata);
+  return v;
+};
+let zaman, istek;
+async function veriIzle() {
+  if (document.hidden || istek) return;
+  const a = new AbortController();
+  istek = a;
+  try {
+    if (V) {
+      const s = await oku('api/veri-surumu', a.signal);
+      if (JSON.stringify(s.surum) === JSON.stringify(V.surum)) return;
+    }
+    const v = await oku('api/veri', a.signal);
+    if (a.signal.aborted) return;
+    const ilk = !V, id = ekranId();
+    V = v;
+    if (v.zaman_ms != null) {
+      const t = new Date(v.zaman_ms);
+      damga.dateTime = t.toISOString();
+      damga.textContent = t.toLocaleString('tr-TR');
+    }
+    if (bagimsiz.includes(id) || (!ilk && id === 'canli')) return;
+    const x = scrollX, y = scrollY, tabloAcik = $('details')?.open, secili = document.activeElement === $('select');
+    gizle();
+    if (!ilk && guncelle[id]) guncelle[id]();
+    else ekranCiz(id);
+    if (tabloAcik && $('details')) $('details').open = true;
+    if (secili && id === 'esp32') $('select')?.focus({preventScroll: true});
+    scrollTo(x, y);
+  } catch (h) {
+    if (!a.signal.aborted && !V) {
+      veriHatasi = h.message;
+      const id = ekranId();
+      if (!bagimsiz.includes(id)) ekranCiz(id);
+    }
+  } finally {
+    if (istek === a) {
+      istek = undefined;
+      if (!document.hidden) zaman = setTimeout(veriIzle, 3000);
+    }
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(zaman);
+  if (document.hidden) { istek?.abort(); istek = undefined; }
+  else veriIzle();
+});
+git();
+veriIzle();
+// Yazı tipi yüklenince menü genişler; seçili ekran yine görünür kalsın.
+document.fonts.ready.then(() => document.querySelector('#menu [aria-current]')?.scrollIntoView({block: 'nearest', inline: 'nearest'}));
