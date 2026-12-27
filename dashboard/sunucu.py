@@ -3,6 +3,7 @@
 Kullanım: python -m dashboard [--port 8501] [--tarayici-acma]
 """
 import argparse
+import csv
 import json
 import math
 import webbrowser
@@ -15,11 +16,13 @@ import pandas as pd
 from simulasyon.calistir import ozet
 from simulasyon.protokoller import ONAYSIZ, PROTOKOLLER, Kosul, kosu
 
+from .arduino import Arduino
 from .veri import ADLAR, KOSUL, OLCUTLER, karsilastir, oku, ozetle
 
 WEB = Path(__file__).parent / "web"
 SONUC = Path(__file__).resolve().parents[1] / "sonuclar"
 CANLI_TEKRAR, CANLI_MESAJ = 5, 500
+VERI_DOSYALARI = ("simulasyon.csv", "esp32.csv", "simulasyon_dagilim.csv")
 SINIR = {"veri_bayt": (32, 1024), "kayip_yuzde": (0, 40), "rtt_ms": (5, 500),
          "bant_kbps": (50, 1000), "aralik_ms": (20, 2000)}
 
@@ -71,6 +74,38 @@ def veri_hazirla(klasor=SONUC):
     })
 
 
+def veri_surumu(klasor):
+    imza = {}
+    for ad in VERI_DOSYALARI:
+        try:
+            bilgi = (klasor / ad).stat()
+        except FileNotFoundError:
+            continue
+        imza[ad] = [str(bilgi.st_mtime_ns), bilgi.st_size]
+    return {"surum": imza, "zaman_ms": max((int(s[0]) // 1_000_000 for s in imza.values()), default=None)}
+
+
+def guncel_veri(klasor):
+    once = veri_surumu(klasor)
+    # Yazımı bitmemiş son satırı pandas eksik hücrelerle kabul edebilir.
+    for ad, (_, boyut) in once["surum"].items():
+        with (klasor / ad).open("rb") as f:
+            if boyut:
+                f.seek(-1, 2)
+            if f.read(1) != b"\n":
+                raise ValueError(f"{ad}: Dosya yazımı tamamlanmadı.")
+        with (klasor / ad).open(encoding="utf-8-sig", newline="") as f:
+            satir = csv.reader(f, strict=True)
+            baslik = next(satir)
+            ilk = next((s for s in satir if s), [])
+            if len(ilk) != len(baslik) or not ilk or any(len(s) != len(baslik) for s in satir if s):
+                raise ValueError(f"{ad}: Eksik satır var.")
+    veri = veri_hazirla(klasor)
+    if once != veri_surumu(klasor):
+        raise ValueError("Sonuç dosyaları değişiyor. Yeniden denenecek.")
+    return veri | once
+
+
 def canli_kosu(istek):
     """Kullanıcının seçtiği koşulu altı ayarda çalıştırır."""
     if not isinstance(istek, dict):
@@ -107,8 +142,9 @@ class Istek(SimpleHTTPRequestHandler):
     extensions_map = SimpleHTTPRequestHandler.extensions_map | {
         ".js": "text/javascript", ".woff2": "font/woff2"}
 
-    def __init__(self, *a, sonuc=SONUC, **k):
+    def __init__(self, *a, sonuc=SONUC, arduino=None, **k):
         self.sonuc = sonuc
+        self.arduino = arduino
         super().__init__(*a, directory=str(WEB), **k)
 
     def _json(self, kod, govde):
@@ -121,18 +157,24 @@ class Istek(SimpleHTTPRequestHandler):
 
     def _yanitla(self, is_, hata_kodu):
         try:
-            self._json(200, is_())
-        except (ValueError, KeyError) as hata:
-            self._json(hata_kodu, {"hata": str(hata)})
+            kod, govde = 200, is_()
+        except (ValueError, KeyError, OSError, csv.Error) as hata:
+            kod, govde = hata_kodu, {"hata": str(hata)}
+        try:
+            self._json(kod, govde)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def do_GET(self):
         if self.path == "/api/veri":
-            self._yanitla(lambda: veri_hazirla(self.sonuc), 500)
+            self._yanitla(lambda: guncel_veri(self.sonuc), 500)
+        elif self.path == "/api/veri-surumu":
+            self._yanitla(lambda: veri_surumu(self.sonuc), 500)
         else:
             super().do_GET()
 
     def do_POST(self):
-        if self.path != "/api/kosu":
+        if self.path not in ("/api/kosu", "/api/arduino"):
             return self._json(404, {"hata": "Bulunamadı"})
         # Başka sitelerin tarayıcı üzerinden istek göndermesini engeller.
         if self.headers.get_content_type() != "application/json":
@@ -141,7 +183,8 @@ class Istek(SimpleHTTPRequestHandler):
         if not boy.isdigit() or int(boy) > 2000:
             return self._json(413, {"hata": "İstek çok büyük"})
         ham = self.rfile.read(int(boy))
-        self._yanitla(lambda: canli_kosu(json.loads(ham)), 400)
+        is_ = canli_kosu if self.path == "/api/kosu" else self.arduino.istek
+        self._yanitla(lambda: is_(json.loads(ham)), 400)
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")
@@ -151,8 +194,18 @@ class Istek(SimpleHTTPRequestHandler):
         pass
 
 
-def sunucu(port, sonuc=SONUC):
-    return ThreadingHTTPServer(("127.0.0.1", port), partial(Istek, sonuc=sonuc))
+class PanelSunucusu(ThreadingHTTPServer):
+    def server_close(self):
+        self.arduino.kapat()
+        super().server_close()
+
+
+def sunucu(port, sonuc=SONUC, arduino=None):
+    arduino = arduino if arduino is not None else Arduino()
+    s = PanelSunucusu(("127.0.0.1", port), partial(Istek, sonuc=sonuc, arduino=arduino))
+    s.arduino = arduino
+    arduino.baslat()
+    return s
 
 
 def main():
