@@ -105,9 +105,9 @@ function semaParca(kurulum) {
 }
 
 // ?kurulum=esp32#devre doğrudan ikinci devreyi açar.
-const D = {kurulum: new URLSearchParams(location.search).get('kurulum') === 'esp32' ? 'esp32' : 'direnc', gorunum: 'kus', adim: 0, akim: false};
+const D = {kurulum: new URLSearchParams(globalThis.location?.search).get('kurulum') === 'esp32' ? 'esp32' : 'direnc', gorunum: 'kus', adim: 0, akim: false};
 
-function ciz(V) {
+export function devreCiz(V, D) {
   const k = V.kurulumlar[D.kurulum], kus = D.gorunum === 'kus';
   const kablo = k.baglantilar.map((id, i) => {
     const b = V.baglantilar[id], [a, z] = b.uclar.map(uc), n = kus ? (YOL[id] || ((a, z) => [a, z]))(a, z) : SEMA[id];
@@ -135,14 +135,21 @@ function ciz(V) {
   return `<svg viewBox="${kus ? '-60 20 1170 685' : '20 35 1090 460'}" role="img" aria-label="${k.ad}, ${kus ? 'kuş bakışı' : 'şema'}">${kus ? parcalar(V, D.kurulum) : semaParca(D.kurulum)}${kablo}${akim}</svg>`;
 }
 
+export async function devreVerisi() {
+  const y = await fetch('devre.json');
+  if (!y.ok) throw Error('Bağlantı listesi okunamadı.');
+  return y.json();
+}
+
 export async function devreEkrani(ekran, {dugmeler, bagla}) {
-  const y = await fetch('devre.json'), V = await y.json();
+  const V = await devreVerisi();
   if (location.hash !== '#devre') return;
   const $ = s => ekran.querySelector(s);
   ekran.innerHTML = `<div class="sayfa"><h1>Devre</h1><p id="amac"></p></div>
     <div class="arac"><div><span class="etiket" id="dk">Kurulum</span><div class="secim" id="kur" role="group" aria-labelledby="dk">${dugmeler(Object.keys(V.kurulumlar), D.kurulum, k => V.kurulumlar[k].ad)}</div></div>
     <div><span class="etiket" id="dg">Görünüm</span><div class="secim" id="gor" role="group" aria-labelledby="dg">${dugmeler(['kus', 'sema'], D.gorunum, k => ({kus: 'Kuş bakışı', sema: 'Şema'}[k]))}</div></div>
-    <label class="anahtar"><input type="checkbox"${D.akim ? ' checked' : ''}>Akımın yolunu göster</label></div>
+    <label class="anahtar"><input type="checkbox"${D.akim ? ' checked' : ''}>Akımın yolunu göster</label>
+    <a class="dugme ikincil" href="rapor.html">Raporu aç</a></div>
     <section class="kart devre"><div class="adimcubuk"><button class="dugme ikincil" data-git="-1">Önceki</button><button class="dugme" data-git="1">Sonraki</button><p id="simdi" aria-live="polite"></p><button class="dugme ikincil" data-git="0">Hepsi</button></div><div class="tuval"></div>
     <p class="not">Prototip çizimdir, devre henüz kurulmadı. Pin sırası karttan karta değişebilir: <b>kartın üstündeki yazıya göre bağla</b>, çizimdeki sıraya göre değil.</p></section>
     <div class="izgara iki"><section class="kart"><h2>Bağlantı sırası</h2><p class="not">Kablolar enerji kesikken takılır. Satıra tıklayınca çizimde o kablo öne çıkar.</p><ol class="adimlar"></ol></section>
@@ -150,7 +157,7 @@ export async function devreEkrani(ekran, {dugmeler, bagla}) {
   const yenile = () => {
     const k = V.kurulumlar[D.kurulum], b = V.baglantilar[k.baglantilar[D.adim - 1]];
     $('#amac').textContent = k.amac;
-    $('.tuval').innerHTML = ciz(V);
+    $('.tuval').innerHTML = devreCiz(V, D);
     $('#simdi').innerHTML = b ? `<b>${D.adim} / ${k.baglantilar.length}: ${b.ad.join(' → ')}</b> <span>${b.not}</span>` : `<b>Bütün bağlantılar</b> <span>Adım adım kurmak için "Sonraki"ye bas.</span>`;
     $('.adimlar').innerHTML = k.baglantilar.map((id, i) => { const c = V.baglantilar[id]; const yer = c.uclar.filter(u => !u.includes(':')).join(' ve ');
       return `<li><button type="button" data-i="${i}" aria-pressed="${i + 1 === D.adim}"><i style="background:${RENK[c.renk]};border-color:${KENAR[c.renk] || RENK[c.renk]}"></i><span>${i + 1}. ${c.ad.join(' → ')}</span><small>${c.renk}, ${yer}</small></button></li>`; }).join('');
