@@ -178,3 +178,6 @@ tr.elendi td{color:var(--yazi3)}
 .tam:hover{color:var(--yazi)}
 :fullscreen main{max-width:1500px}
 @media(max-width:960px){.yol>li{grid-template-columns:minmax(0,1fr);gap:8px}.adimcubuk{flex-wrap:wrap}.adimcubuk p{order:9;flex-basis:100%}.tam{display:none}}
+
+#veri-zamani{position:fixed;right:12px;bottom:8px;z-index:4;padding:4px 9px;border:1px solid var(--cizgi);border-radius:8px;background:var(--yuzey);color:var(--yazi2);font-size:12px}
+@media(max-width:680px){#veri-zamani{position:static;width:max-content;margin:0 auto 16px}}
