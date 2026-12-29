@@ -28,6 +28,12 @@ nav a{display:flex;align-items:center;padding:0 13px;color:var(--yazi2);font-siz
   border-bottom:2px solid transparent;border-top:2px solid transparent}
 nav a:hover{color:var(--yazi)}
 nav a[aria-current]{color:var(--yazi);border-bottom-color:var(--mavi)}
+.diger-menu{align-self:center}
+.diger-menu summary{padding:8px 12px;white-space:nowrap}
+.diger-menu:has([aria-current]) summary{color:var(--yazi)}
+.diger-menu>div{position:absolute;top:100%;right:16px;background:var(--yuzey);
+  border:1px solid var(--cizgi2);border-radius:12px;padding:6px;box-shadow:0 12px 30px #0007}
+.diger-menu a{padding:8px 12px}
 
 main{max-width:1320px;margin:0 auto;padding:36px 32px 72px}
 .yukleniyor{color:var(--yazi2);padding:80px 0;text-align:center}
@@ -81,6 +87,29 @@ td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--cizgi);white
 tr:last-child td{border-bottom:0}
 th:first-child,td:first-child{text-align:left;padding-left:0}
 .bos{color:var(--yazi3)}
+.esp-canli{display:grid;gap:12px;margin-bottom:32px}
+.esp-ayar{display:flex;gap:12px 16px;align-items:end;flex-wrap:wrap;margin-bottom:12px}
+.esp-ayar input{background:var(--yuzey);border:1px solid var(--cizgi2);border-radius:9px;padding:9px 12px;color:var(--yazi);width:160px}
+.esp-ayar select{min-width:85px}
+.esp-ayar button:disabled{opacity:.55;cursor:wait}
+.esp-kosul{flex-basis:100%}
+.esp-kosul:empty{display:none}
+.esp-canli .izgara{margin-bottom:0}
+.esp-grafik svg{display:block;width:100%;height:auto;max-height:290px;margin-top:12px}
+.esp-grafik text{fill:var(--yazi2);font:12px var(--govde)}
+.esp-grafik line{stroke:var(--cizgi2)}
+.esp-grafik polyline{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.esp-oturum{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.esp-durum{color:var(--yazi2);font-size:14px}
+.esp-protokol{border-left:3px solid var(--protokol)}
+.esp-protokol.mqtt{--protokol:var(--turuncu)}
+.esp-protokol.coap{--protokol:var(--mavi)}
+.esp-protokol h3{color:var(--protokol);font:700 20px var(--baslik)}
+.esp-protokol progress{width:100%;height:10px;margin-top:10px;accent-color:var(--protokol)}
+.esp-sayaclar{display:flex;flex-wrap:wrap;gap:14px 24px;margin:12px 0 0}
+.esp-sayaclar div{flex:1 0 100px}
+.esp-sayaclar dt{color:var(--yazi2);font-size:13px}
+.esp-sayaclar dd{margin:0;font:700 23px/1.25 var(--baslik);font-variant-numeric:tabular-nums}
 details{margin-top:16px}
 summary{cursor:pointer;color:var(--yazi2);font-size:14px}
 

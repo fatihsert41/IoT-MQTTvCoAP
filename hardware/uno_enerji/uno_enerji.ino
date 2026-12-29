@@ -9,6 +9,8 @@ const unsigned int AYAR = 0x399F;  // 32 V, ±320 mV, 12 bit, gerilim ve akım s
 const unsigned long PENCERE_US = 100000;
 const unsigned long EN_UZUN_BOSLUK_US = 20000;
 const int DOYUM = 31990;  // ±320 mV sınırı
+// Bu INA219 modülünde 3,30–5,04 V arasında ölçülen sabit sapma.
+const int GERILIM_DUZELTME_MV = 622;
 
 unsigned long sira, onceki, sure;
 long gerilimTop, akimTop;
@@ -74,12 +76,12 @@ void loop() {
   if (dt > EN_UZUN_BOSLUK_US) dur(F("olcum boslugu"));
 
   int akim = (int)s;           // 10 uV / 0,1 ohm = 0,1 mA
-  int gerilim = v >> 3;        // 4 mV
+  int gerilim_mV = (v >> 3) * 4 + GERILIM_DUZELTME_MV;
   if (akim > DOYUM || akim < -DOYUM) dur(F("akim siniri asildi"));
-  gerilimTop += gerilim;
+  gerilimTop += gerilim_mV;
   akimTop += akim;
   if (akim > enYuksek) enYuksek = akim;
-  enerjiTop += (long long)((long)akim * gerilim) * (long)dt;  // birim 0,4 pJ
+  enerjiTop += (long long)((long)akim * gerilim_mV) * (long)dt;  // birim 0,1 pJ
   sure += dt;
   ornek++;
   if (sure < PENCERE_US) return;
@@ -88,13 +90,13 @@ void loop() {
   Serial.print(',');
   Serial.print(sure);
   Serial.print(',');
-  Serial.print(gerilimTop * 4 / (long)ornek);
+  Serial.print(gerilimTop / (long)ornek);
   Serial.print(',');
   Serial.print(akimTop * 100 / (long)ornek);
   Serial.print(',');
   Serial.print(enYuksek * 100L);
   Serial.print(',');
-  Serial.print((long)(enerjiTop / 2500));
+  Serial.print((long)(enerjiTop / 10000));
   Serial.print(',');
   Serial.println(ornek);
   sifirla();

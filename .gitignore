@@ -9,3 +9,6 @@ __pycache__/
 
 # Ham ağ kayıtları
 *.pcap
+sonuclar/esp32_canli.json*
+sonuclar/esp32_adres.json
+sonuclar/sunum-kayitlari/
