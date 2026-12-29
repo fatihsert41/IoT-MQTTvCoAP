@@ -54,3 +54,24 @@ Kayıplı iki koşunun toplamında kayıp **%20,5**. Bu tablo yalnızca sunucu t
 WSL varsayılan ayarda yerel ağdan erişime kapalıdır. `.wslconfig` ile `networkingMode=mirrored` 26 Aralık'ta iki kez denendi, `0x8007054f` hatasıyla açılmadı ve geri alındı.
 
 Windows'ta TCP aktarıcısı (`netsh portproxy`) çözüm **değildir**: ESP32'nin TCP bağlantısı Windows'ta biter, kayıp ESP32'ye hiç ulaşmaz ve MQTT ölçümü geçersiz olur.
+
+## Fiziksel deney kaydı
+
+Windows'tan, repo klasöründe, yansıtılmış ağ WSL'de başladıktan ve geçerli
+port erişimi doğrulandıktan sonra:
+
+```powershell
+.\.venv\Scripts\python.exe -m sunucu.esp32_deney ESP32_IPV4 HAM_KLASOR --pilot --adet 5
+.\.venv\Scripts\python.exe -m sunucu.esp32_deney ESP32_IPV4 YENI_HAM_KLASOR --port COM13
+```
+
+Pilot USB ile beslenen ESP32'yle yapılabilir. Asıl koşuda yalnızca Uno USB'ye
+bağlı kalır. ESP32, INA219 üzerinden ayrı 5 V kaynaktan beslenir. Varsayılan
+koşu 300 mesaj, %0 ve %20 kayıp, koşul başına beş tekrardır.
+
+Linux süreci Mosquitto, aiocoap, tcpdump ve netem'i başlatıp her koşudan sonra
+kapatır. Ölçüm, ESP32'nin başlangıç ve bitiş zaman damgalarını Uno kaydıyla
+eşleştirir. Her koşudan önce 10 saniyelik boşta güç ayrı kaydedilir. Mesaj
+başına enerji aktif koşunun toplam enerjisinin benzersiz teslim sayısına
+bölümüdür. Tüm koşular tamamlandığında ortak sonuç tablosu
+`sonuclar/esp32.csv` olarak yazılır. Hatalı girişimler de ham klasörde kalır.

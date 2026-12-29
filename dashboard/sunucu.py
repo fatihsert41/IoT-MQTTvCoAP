@@ -17,6 +17,7 @@ from simulasyon.calistir import ozet
 from simulasyon.protokoller import ONAYSIZ, PROTOKOLLER, Kosul, kosu
 
 from .arduino import Arduino
+from .esp32 import SunumSureci
 from .veri import ADLAR, KOSUL, OLCUTLER, karsilastir, oku, ozetle
 
 WEB = Path(__file__).parent / "web"
@@ -142,9 +143,10 @@ class Istek(SimpleHTTPRequestHandler):
     extensions_map = SimpleHTTPRequestHandler.extensions_map | {
         ".js": "text/javascript", ".woff2": "font/woff2"}
 
-    def __init__(self, *a, sonuc=SONUC, arduino=None, **k):
+    def __init__(self, *a, sonuc=SONUC, arduino=None, esp32=None, **k):
         self.sonuc = sonuc
         self.arduino = arduino
+        self.esp32 = esp32
         super().__init__(*a, directory=str(WEB), **k)
 
     def _json(self, kod, govde):
@@ -170,11 +172,13 @@ class Istek(SimpleHTTPRequestHandler):
             self._yanitla(lambda: guncel_veri(self.sonuc), 500)
         elif self.path == "/api/veri-surumu":
             self._yanitla(lambda: veri_surumu(self.sonuc), 500)
+        elif self.path == "/api/esp32-canli":
+            self._yanitla(self.esp32.durum, 503)
         else:
             super().do_GET()
 
     def do_POST(self):
-        if self.path not in ("/api/kosu", "/api/arduino"):
+        if self.path not in ("/api/kosu", "/api/arduino", "/api/esp32-canli", "/api/esp32-hazirlik", "/api/esp32-bul"):
             return self._json(404, {"hata": "Bulunamadı"})
         # Başka sitelerin tarayıcı üzerinden istek göndermesini engeller.
         if self.headers.get_content_type() != "application/json":
@@ -183,7 +187,9 @@ class Istek(SimpleHTTPRequestHandler):
         if not boy.isdigit() or int(boy) > 2000:
             return self._json(413, {"hata": "İstek çok büyük"})
         ham = self.rfile.read(int(boy))
-        is_ = canli_kosu if self.path == "/api/kosu" else self.arduino.istek
+        is_ = {"/api/kosu": canli_kosu, "/api/arduino": self.arduino.istek,
+               "/api/esp32-canli": self.esp32.baslat, "/api/esp32-hazirlik": self.esp32.kontrol,
+               "/api/esp32-bul": self.esp32.bul}[self.path]
         self._yanitla(lambda: is_(json.loads(ham)), 400)
 
     def end_headers(self):
@@ -202,7 +208,8 @@ class PanelSunucusu(ThreadingHTTPServer):
 
 def sunucu(port, sonuc=SONUC, arduino=None):
     arduino = arduino if arduino is not None else Arduino()
-    s = PanelSunucusu(("127.0.0.1", port), partial(Istek, sonuc=sonuc, arduino=arduino))
+    s = PanelSunucusu(("127.0.0.1", port),
+                      partial(Istek, sonuc=sonuc, arduino=arduino, esp32=SunumSureci(sonuc)))
     s.arduino = arduino
     arduino.baslat()
     return s

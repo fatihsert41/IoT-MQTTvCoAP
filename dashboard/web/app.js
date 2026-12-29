@@ -3,6 +3,7 @@ import {sahne} from './sahne.js';
 import {devreEkrani} from './devre.js';
 import {yolEkrani} from './yol.js';
 import {arduinoEkrani} from './canli.js';
+import {espCanliEkrani} from './esp32-canli.js';
 
 // CoAP mavi, MQTT turuncu. Aile içindeki ayarlar ton, kesik çizgi ve işaretle ayrılır.
 const STIL = {
@@ -24,7 +25,7 @@ const KOSUL = {veri_bayt: v => `${sayi(v)} B veri`, kayip_yuzde: v => `%${sayi(v
 const GECIKME = ['teslim_p95_ms', 'islem_p95_ms', 'islem_p50_ms'];
 const SIM_OLCUT = ['islem_p95_ms', 'teslim_p95_ms', 'islem_p50_ms', 'teslim_orani', 'bayt_mesaj'];
 
-let V, arduinoKapat, veriHatasi;
+let V, arduinoKapat, espKapat, veriHatasi;
 const D = {kayip: 20, deney: 'kayip', olcut: 'islem_p95_ms', acik: new Set(Object.keys(STIL)), aralik: false,
   a: 'COAP_CON_AYARLI', b: 'MQTT_QOS1', vsOlcut: 'islem_p95_ms', espOlcut: 'islem_p95_ms', canliSeri: new Set(['COAP_CON_AYARLI', 'MQTT_QOS1']),
   kosul: {veri_bayt: 128, kayip_yuzde: 20, rtt_ms: 40, bant_kbps: 250, aralik_ms: 100}, tohum: 0, canli: null,
@@ -101,10 +102,10 @@ const EKRAN = {
     $('.anahtar input').onchange = o => { D.secim.onay = o.target.checked; hangisiCiz(); };
     hangisiCiz();
   }],
-  canli: ['Canlı deney', () => {
+  canli: ['Simülasyon', () => {
     const S = {kayip_yuzde: ['Paket kaybı', 1], rtt_ms: ['Ağ gecikmesi (RTT)', 5], aralik_ms: ['İki mesaj arası', 10], veri_bayt: ['Veri boyutu', 16], bant_kbps: ['Bant genişliği', 10]};
     const b = {kayip_yuzde: v => '%' + v, rtt_ms: v => v + ' ms', aralik_ms: v => v + ' ms', veri_bayt: v => v + ' B', bant_kbps: v => v + ' kbps'};
-    ekran.innerHTML = `<div class="sayfa"><h1>Canlı deney</h1><p>Koşulu kendin ayarla, simülasyon bu bilgisayarda o anda çalışsın.</p></div>
+    ekran.innerHTML = `<div class="sayfa"><h1>Simülasyon</h1><p>Koşulu değiştirip MQTT ve CoAP davranışını model üzerinde karşılaştır.</p></div>
       <div class="deney"><form class="kart surgu">${Object.entries(S).map(([k, [ad, adim]]) => `<label>${ad}<output>${b[k](D.kosul[k])}</output><input type="range" name="${k}" min="${V.sinir[k][0]}" max="${V.sinir[k][1]}" step="${adim}" value="${D.kosul[k]}"></label>`).join('')}
       <button class="dugme">Çalıştır</button><p class="not">Her çalıştırmada kayıplar yeniden rastgele seçilir.</p></form><div class="izgara" id="icerik" aria-live="polite"></div></div>`;
     const f = $('form');
@@ -113,7 +114,7 @@ const EKRAN = {
     D.canli ? canliCiz() : canliCalistir();
   }],
   devre: ['Devre', () => { ekran.innerHTML = ''; devreEkrani(ekran, {dugmeler, bagla}).catch(h => { if (location.hash === '#devre') ekran.innerHTML = `<p class="uyari"><b>Devre çizilemedi.</b> ${kacis(h.message)}</p>`; }); }],
-  esp32: ['ESP32', espCiz],
+  esp32: ['Canlı ESP32', espCiz],
   yol: ['Yol haritası', () => yolEkrani(ekran, V)],
   yontem: ['Yöntem', () => {
     const m = V.meta;
@@ -231,28 +232,36 @@ function canliCiz() {
 }
 
 function espCiz() {
-  const bas = '<div class="sayfa"><h1>Simülasyon ve ESP32</h1><p>Aynı koşulda modelin tahmini ile gerçek cihazın ölçümü.</p></div>';
+  espKapat?.();
+  const bas = '<div class="sayfa"><h1>ESP32</h1></div><div id="esp32-canli"></div>';
+  if (!V) {
+    ekran.innerHTML = bas + (veriHatasi ? '<p class="not">Kayıtlı karşılaştırma verisi okunamadı.</p>' : '');
+    espKapat = espCanliEkrani($('#esp32-canli'));
+    return;
+  }
   if (!V.esp.length) {
     const R = [0, 20].flatMap(q => ['MQTT_QOS1', 'COAP_CON_AYARLI'].map(p => V.sim.find(r => r.deney === 'kayip' && r.kayip_yuzde === q && r.protokol === p)));
     ekran.innerHTML = `${bas}<p class="uyari"><b>ESP32 ölçümü henüz yok.</b> <code>sonuclar/esp32.csv</code> eklenince bu ekran kendiliğinden dolar.</p>
       <section class="kart"><h2>İlk ölçülecek koşullar</h2><p class="not">Simülasyon değerleri. ${kosulYaz(R[0], 'kayip_yuzde')}.</p>${tablo(['Ayar', 'Kayıp', 'İşlem p95', 'Teslim oranı', 'Bayt / mesaj', 'ESP32', 'Enerji'], R.map(r => [kim(r.protokol), '%' + r.kayip_yuzde, ...['islem_p95_ms', 'teslim_orani', 'bayt_mesaj'].map(o => yaz(o, r[o].deger)), '<span class="bos">Ölçülmedi</span>', '<span class="bos">Ölçülmedi</span>']))}</section>`;
+    espKapat = espCanliEkrani($('#esp32-canli'));
     return;
   }
   const O = Object.keys(V.olcutler), o = D.espOlcut, F = V.fark.filter(f => f.olcut === o), ol = V.olcutler[o];
   const degisen = Object.keys(KOSUL).filter(q => new Set(F.map(f => f[q])).size > 1);
   const ad = f => [V.adlar[f.protokol], ...degisen.map(q => KOSUL[q](f[q]))].join(', ');
   const veri = F.flatMap(f => [{ad: 'Simülasyon', renk: '#5f7199', y: f.simulasyon}, {ad: 'ESP32', renk: STIL[f.protokol].renk, y: f.esp32}]);
-  ekran.innerHTML = `${bas}<div class="arac"><label><span class="etiket">Ölçüm</span><select>${secenek(O, o, x => V.olcutler[x].ad)}</select></label></div>
+  ekran.innerHTML = `${bas}<div class="sayfa"><h2>Kayıtlı deney ve simülasyon</h2></div><div class="arac"><label><span class="etiket">Ölçüm</span><select>${secenek(O, o, x => V.olcutler[x].ad)}</select></label></div>
     <div class="izgara iki">${F.map((f, i) => `<section class="kart"><h2 class="kim">${ornek(STIL[f.protokol])}${kacis(ad(f))}</h2><div class="cizim" data-i="${i}"></div></section>`).join('')}</div>
     <section class="kart"><h2>${ol.ad}</h2>${tablo(['Koşul', 'Simülasyon', 'ESP32', 'Fark', 'Fark (%)'], F.map(f => [kacis(ad(f)), f.simulasyon == null ? '<span class="bos">Yok</span>' : yaz(o, f.simulasyon), yaz(o, f.esp32), f.fark == null ? '-' : sayi(f.fark, ol.ondalik, ol.birim === '%' ? 'puan' : ol.birim), f.fark_yuzde == null ? '-' : sayi(f.fark_yuzde, 1, '%')]))}<p class="not" style="margin-top:12px">Fark = ESP32 - simülasyon. Simülasyon enerji hesaplamaz.</p></section>`;
   $('select').onchange = e => { D.espOlcut = e.target.value; espCiz(); };
   for (const g of ekran.querySelectorAll('[data-i]')) satirlar(g, {veri: veri.slice(g.dataset.i * 2, g.dataset.i * 2 + 2), tur: 'cubuk', yaz: v => yaz(o, v), ad: ol.ad});
+  espKapat = espCanliEkrani($('#esp32-canli'));
 }
 
 const ekranId = () => Object.hasOwn(EKRAN, location.hash.slice(1)) ? location.hash.slice(1) : 'ozet';
 const bagimsiz = ['devre', 'arduino'];
 function ekranCiz(id) {
-  if (V || bagimsiz.includes(id)) EKRAN[id][1]();
+  if (V || id === 'esp32' || bagimsiz.includes(id)) EKRAN[id][1]();
   else ekran.innerHTML = veriHatasi ? `<p class="uyari"><b>Sonuçlar okunamadı.</b> ${kacis(veriHatasi)}</p>`
     : '<p class="yukleniyor">Sonuçlar yükleniyor</p>';
 }
@@ -260,6 +269,8 @@ function git() {
   const id = ekranId();
   arduinoKapat?.();
   arduinoKapat = undefined;
+  espKapat?.();
+  espKapat = undefined;
   gizle();
   for (const a of document.querySelectorAll('#menu a')) {
     if (a.hash === '#' + id) {
@@ -271,8 +282,23 @@ function git() {
   ekran.classList.remove('giris'); void ekran.offsetWidth; ekran.classList.add('giris');
   ekranCiz(id); scrollTo(0, 0);
 }
-document.getElementById('menu').innerHTML = Object.entries(EKRAN).map(([id, [ad]], i) =>
-  `<a href="#${id}" aria-keyshortcuts="${(i + 1) % 10}">${ad}</a>`).join('');
+const anaMenu = ['ozet', 'canli', 'esp32', 'devre'];
+const menuBagi = id => {
+  const tus = (Object.keys(EKRAN).indexOf(id) + 1) % 10;
+  return `<a href="#${id}" aria-keyshortcuts="${tus}">${EKRAN[id][0]}</a>`;
+};
+document.getElementById('menu').innerHTML = anaMenu.map(menuBagi).join('') +
+  `<details class="diger-menu"><summary>Diğer</summary><div>${Object.keys(EKRAN)
+    .filter(id => !anaMenu.includes(id)).map(menuBagi).join('')}</div></details>`;
+const digerMenu = document.querySelector('.diger-menu');
+digerMenu.addEventListener('click', e => { if (e.target.closest('a')) digerMenu.open = false; });
+document.addEventListener('click', e => { if (!digerMenu.contains(e.target)) digerMenu.open = false; });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && digerMenu.open) {
+    digerMenu.open = false;
+    digerMenu.querySelector('summary').focus();
+  }
+});
 addEventListener('hashchange', git);
 // Sunumda hızlı geçiş: 1–9 ve 0 tuşları, F tam ekran.
 const tamEkran = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
