@@ -20,14 +20,14 @@ Tarayıcı kendiliğinden http://localhost:8501 adresini açar. Panel yalnızca 
 | 9 | Yöntem | Ölçüm tanımları ve modelin sınırları |
 | F | | Tam ekran |
 
-`sonuclar/esp32.csv` eklenince ESP32 ekranı kendiliğinden dolar. Biçim: [VERI_BICIMI.md](../docs/VERI_BICIMI.md). Ölçülmeyen değerler "Ölçülmedi" görünür.
+`sonuclar/esp32.csv` eklenince ESP32 ekranı kendiliğinden dolar. Panel, sekme görünürken sonuç dosyalarını birkaç saniyede bir kontrol eder. Yazımı süren dosya için son gösterilen veri kalır. Köşedeki **Veri** saati ekrandaki dosyaların son değişim zamanıdır. Biçim [VERI_BICIMI.md](../docs/VERI_BICIMI.md) dosyasında.
 
 ## Dosyalar
 
 | Dosya | Görevi |
 |---|---|
 | `veri.py` | Sonuç dosyalarını okur, denetler, özetler ve eşleştirir |
-| `sunucu.py` | Yerel sunucu ve canlı deney |
+| `sunucu.py` | Yerel sunucu, sonuç sürümü ve canlı deney |
 | `web/app.js` | Ekranlar |
 | `web/grafik.js` | SVG grafikler |
 | `web/devre.json` | Devrenin bağlantı listesi. Çizim ve `testler/test_devre.py` bunu kullanır |

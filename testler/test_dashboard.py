@@ -6,7 +6,7 @@ import urllib.request
 import pandas as pd
 import pytest
 
-from dashboard.sunucu import SONUC, canli_kosu, sunucu, veri_hazirla
+from dashboard.sunucu import SONUC, canli_kosu, guncel_veri, sunucu, veri_hazirla, veri_surumu
 from dashboard.veri import SUTUNLAR, karsilastir, oku, ozetle
 
 KOSUL = dict(veri_bayt=128, kayip_yuzde=20, rtt_ms=40, bant_kbps=250, aralik_ms=100)
@@ -127,3 +127,24 @@ def test_sunucu(adres):
     assert _gonder(adres + "/api/kosu", b"bozuk")[0] == 400
     assert _gonder(adres + "/api/kosu", b"{}", "text/plain")[0] == 415
     assert _gonder(adres + "/api/kosu", b" " * 3000)[0] == 413
+    with urllib.request.urlopen(adres + "/api/veri-surumu", timeout=5) as r:
+        assert json.load(r) == veri_surumu(SONUC)
+
+
+def test_surume_ekleme_degisme_ve_silme_yansir(tmp_path):
+    (tmp_path / "simulasyon.csv").write_bytes((SONUC / "simulasyon.csv").read_bytes())
+    once = veri_surumu(tmp_path)
+    assert guncel_veri(tmp_path)["surum"] == once["surum"]
+    p = yaz(tmp_path / "esp32.csv", satir())
+    sonra = veri_surumu(tmp_path)
+    assert sonra != once and sonra["zaman_ms"] >= once["zaman_ms"]
+    assert guncel_veri(tmp_path)["esp"]
+    ham = p.read_bytes()
+    p.write_bytes(ham.rstrip(b"\r\n"))
+    with pytest.raises(ValueError, match="tamamlanmadı"):
+        guncel_veri(tmp_path)
+    p.write_bytes(ham + b"esp32,kayip\n")
+    with pytest.raises(ValueError, match="Eksik satır"):
+        guncel_veri(tmp_path)
+    p.unlink()
+    assert veri_surumu(tmp_path) == once
