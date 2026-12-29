@@ -1,5 +1,7 @@
 import {cizgi, gizle, kacis, oran, ornek, satirlar, sayi} from './grafik.js';
 import {sahne} from './sahne.js';
+import {devreEkrani} from './devre.js';
+import {yolEkrani} from './yol.js';
 
 // CoAP mavi, MQTT turuncu. Aile içindeki ayarlar ton, kesik çizgi ve işaretle ayrılır.
 const STIL = {
@@ -24,7 +26,8 @@ const SIM_OLCUT = ['islem_p95_ms', 'teslim_p95_ms', 'islem_p50_ms', 'teslim_oran
 let V;
 const D = {kayip: 20, deney: 'kayip', olcut: 'islem_p95_ms', acik: new Set(Object.keys(STIL)), aralik: false,
   a: 'COAP_CON_AYARLI', b: 'MQTT_QOS1', vsOlcut: 'islem_p95_ms', espOlcut: 'islem_p95_ms', canliSeri: new Set(['COAP_CON_AYARLI', 'MQTT_QOS1']),
-  kosul: {veri_bayt: 128, kayip_yuzde: 20, rtt_ms: 40, bant_kbps: 250, aralik_ms: 100}, tohum: 0, canli: null};
+  kosul: {veri_bayt: 128, kayip_yuzde: 20, rtt_ms: 40, bant_kbps: 250, aralik_ms: 100}, tohum: 0, canli: null,
+  secim: {kosul: 'kayip:20', oncelik: 'islem_p95_ms', teslim: 99, onay: true}};
 const ekran = document.getElementById('ekran'), $ = (s, k = ekran) => k.querySelector(s);
 const proto = p => ({id: p, ad: V.adlar[p], ...STIL[p]});
 const P = () => Object.keys(V.adlar);
@@ -83,6 +86,20 @@ const EKRAN = {
     for (const [id, k] of [['#sa', 'a'], ['#sb', 'b'], ['#so', 'vsOlcut']]) $(id).onchange = o => { D[k] = o.target.value; karsiCiz(); };
     karsiCiz();
   }],
+  hangisi: ['Hangisi?', () => {
+    const kosullar = Object.entries(DENEY).map(([id, d]) => `<optgroup label="${d.ad}">${[...new Set(V.sim.filter(r => r.deney === id).map(r => r[d.x || 'rtt_ms']))].sort((a, b) => a - b)
+      .map(x => `<option value="${id}:${x}"${D.secim.kosul === `${id}:${x}` ? ' selected' : ''}>${d.x ? d.yaz(x) : 'Kötü bağlantı'}</option>`).join('')}</optgroup>`).join('');
+    ekran.innerHTML = `<div class="sayfa"><h1>Hangisini seçmeli?</h1><p>Koşulu ve önceliği seç. Öneri, simülasyon sonuçlarından hesaplanır.</p></div>
+      <div class="arac"><label><span class="etiket">Koşul</span><select id="hk">${kosullar}</select></label>
+      <div><span class="etiket" id="ho">Öncelik</span><div class="secim" id="oncelik" role="group" aria-labelledby="ho">${dugmeler(['islem_p95_ms', 'teslim_p95_ms', 'bayt_mesaj'], D.secim.oncelik, k => ({islem_p95_ms: 'Hızlı işlem', teslim_p95_ms: 'Hızlı teslim', bayt_mesaj: 'Az trafik'}[k]))}</div></div>
+      <div><span class="etiket" id="ht">En az teslim oranı</span><div class="secim" id="teslim" role="group" aria-labelledby="ht">${dugmeler([0, 90, 99, 100], D.secim.teslim, k => k ? '%' + k : 'Fark etmez')}</div></div>
+      <label class="anahtar"><input type="checkbox"${D.secim.onay ? ' checked' : ''}>Uygulama onayı gerekli</label></div><div id="icerik" aria-live="polite"></div>`;
+    $('#hk').onchange = o => { D.secim.kosul = o.target.value; hangisiCiz(); };
+    bagla($('#oncelik'), v => { D.secim.oncelik = v; hangisiCiz(); });
+    bagla($('#teslim'), v => { D.secim.teslim = +v; hangisiCiz(); });
+    $('.anahtar input').onchange = o => { D.secim.onay = o.target.checked; hangisiCiz(); };
+    hangisiCiz();
+  }],
   canli: ['Canlı deney', () => {
     const S = {kayip_yuzde: ['Paket kaybı', 1], rtt_ms: ['Ağ gecikmesi (RTT)', 5], aralik_ms: ['İki mesaj arası', 10], veri_bayt: ['Veri boyutu', 16], bant_kbps: ['Bant genişliği', 10]};
     const b = {kayip_yuzde: v => '%' + v, rtt_ms: v => v + ' ms', aralik_ms: v => v + ' ms', veri_bayt: v => v + ' B', bant_kbps: v => v + ' kbps'};
@@ -94,7 +111,9 @@ const EKRAN = {
     f.onsubmit = o => { o.preventDefault(); canliCalistir(); };
     D.canli ? canliCiz() : canliCalistir();
   }],
+  devre: ['Devre', () => { ekran.innerHTML = ''; devreEkrani(ekran, {dugmeler, bagla}).catch(h => { ekran.innerHTML = `<p class="uyari"><b>Devre çizilemedi.</b> ${kacis(h.message)}</p>`; }); }],
   esp32: ['ESP32', espCiz],
+  yol: ['Yol haritası', () => yolEkrani(ekran, V)],
   yontem: ['Yöntem', () => {
     const m = V.meta;
     ekran.innerHTML = `<div class="sayfa"><h1>Yöntem</h1></div><div class="izgara iki">
@@ -164,6 +183,21 @@ function karsiCiz() {
   oran($('.cizim', k), {gruplar, a, b, yaz: v => yaz(o, v), ad: `${a.ad} ve ${b.ad} oranı`});
 }
 
+function hangisiCiz() {
+  const {kosul, oncelik: o, teslim, onay} = D.secim, [id, x] = kosul.split(':');
+  const R = V.sim.filter(r => r.deney === id && r[DENEY[id].x || 'rtt_ms'] === +x);
+  const neden = r => onay && V.onaysiz.includes(r.protokol) ? 'Onayı yok' : r.teslim_orani.deger < teslim ? 'Teslim oranı düşük' : '';
+  const uygun = R.filter(r => !neden(r)).sort((a, b) => a[o].deger - b[o].deger), sirali = [...uygun, ...R.filter(neden)];
+  // %5'ten küçük fark kazanan sayılmaz; "Karşı karşıya" ekranıyla aynı sınır.
+  const en = uygun.filter(r => r[o].deger < uygun[0][o].deger * 1.05), sonra = uygun[en.length];
+  const ortusen = sonra && en.some(r => r[o].en_yuksek >= sonra[o].en_dusuk);
+  $('#icerik').innerHTML = (uygun.length ? `<section class="kart oneri" style="margin-bottom:18px"><h2>${en.length > 1 ? 'Eşit sayılanlar' : 'Öneri'}</h2><strong>${en.map(r => kacis(V.adlar[r.protokol])).join(', ')}</strong>
+    <p>${V.olcutler[o].ad}: ${en.map(r => yaz(o, r[o].deger)).join(', ')}. ${sonra ? `Sıradaki ${kacis(V.adlar[sonra.protokol])}: ${yaz(o, sonra[o].deger)}.` : 'Şartlara uyan başka ayar yok.'}${ortusen ? ' Tekrarların aralıkları örtüşüyor, fark her koşuda aynı çıkmayabilir.' : ''}</p></section>`
+    : '<p class="uyari"><b>Bu şartlara uyan ayar yok.</b> Teslim oranını düşür veya onay şartını kaldır.</p>')
+    + `<section class="kart"><h2>Bütün ayarlar</h2><p class="not">${kosulYaz(R[0])}. ${V.meta.sim_tekrar} tekrarın medyanı, parantezde en düşük ve en yüksek tekrar.</p>${tablo(['Ayar', V.olcutler[o].ad, 'Teslim oranı', 'Durum'], sirali.map(r => [kim(r.protokol), `${yaz(o, r[o].deger)} (${sayi(r[o].en_dusuk)} - ${sayi(r[o].en_yuksek)})`, sayi(Math.floor(r.teslim_orani.deger * 100) / 100, 2, '%'), neden(r) || (en.includes(r) ? 'Önerilen' : 'Uygun')]))}</section>`;
+  $('#icerik').querySelectorAll('tbody tr').forEach((t, i) => t.classList.toggle('elendi', !!neden(sirali[i])));
+}
+
 async function canliCalistir() {
   const b = $('form .dugme'); b.disabled = true; b.textContent = 'Çalışıyor';
   try {
@@ -219,9 +253,12 @@ function git() {
 }
 document.getElementById('menu').innerHTML = Object.entries(EKRAN).map(([id, [ad]]) => `<a href="#${id}">${ad}</a>`).join('');
 addEventListener('hashchange', git);
-// Sunumda hızlı geçiş: 1-6 tuşları.
+// Sunumda hızlı geçiş: 1-9 tuşları, F tam ekran.
+const tamEkran = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+document.getElementById('tam').onclick = tamEkran;
 addEventListener('keydown', o => {
   if (o.ctrlKey || o.altKey || o.metaKey || o.target.matches('input,select')) return;
+  if (o.key.toLowerCase() === 'f' && !o.repeat) return tamEkran();
   const id = Object.keys(EKRAN)[+o.key - 1]; if (id) location.hash = id;
 });
 try {

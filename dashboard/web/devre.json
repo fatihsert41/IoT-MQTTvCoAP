@@ -1,0 +1,29 @@
+{
+  "ina219": {"a3": "VCC", "a4": "GND", "a5": "SCL", "a6": "SDA", "a7": "VIN-", "a8": "VIN+"},
+  "kurulumlar": {
+    "direnc": {
+      "ad": "1. 330 Ω denemesi",
+      "amac": "INA219'un akımı doğru ölçtüğünü bilinen bir dirençle gösterir. Beklenen akım 5 V / 330 Ω, yaklaşık 15 mA.",
+      "yuk": "330 Ω direnç",
+      "baglantilar": ["vcc", "ina_gnd", "scl", "sda", "uno_gnd", "direnc", "kaynak_eksi", "kaynak_arti"]
+    },
+    "esp32": {
+      "ad": "2. ESP32 ölçümü",
+      "amac": "ESP32'nin bütün akımı INA219'un içinden geçer. Uno okur, bilgisayar kaydeder.",
+      "yuk": "ESP32",
+      "baglantilar": ["vcc", "ina_gnd", "scl", "sda", "uno_gnd", "esp_vin", "esp_gnd", "kaynak_eksi", "kaynak_arti"]
+    }
+  },
+  "baglantilar": {
+    "vcc": {"uclar": ["uno:5V", "d3"], "ad": ["Uno 5V", "INA219 VCC"], "renk": "mor", "not": "Yalnızca sensörü besler. ESP32'ye gitmez."},
+    "ina_gnd": {"uclar": ["e4", "f4"], "ad": ["INA219 GND", "Ortak GND"], "renk": "siyah", "not": "Kısa atlama kablosu. 4. sütunun alt yarısı ortak GND olur."},
+    "scl": {"uclar": ["uno:A5", "b5"], "ad": ["Uno A5", "INA219 SCL"], "renk": "sarı", "not": "I²C saat hattı."},
+    "sda": {"uclar": ["uno:A4", "c6"], "ad": ["Uno A4", "INA219 SDA"], "renk": "yeşil", "not": "I²C veri hattı."},
+    "uno_gnd": {"uclar": ["uno:GND", "h4"], "ad": ["Uno GND", "Ortak GND"], "renk": "siyah", "not": "Toprak ortak olmazsa ölçüm anlamsız olur."},
+    "direnc": {"uclar": ["e7", "g4"], "ad": ["INA219 VIN−", "Ortak GND"], "renk": "direnç", "not": "Önce multimetreyle ölç. Sıfır kaydı alınırken e7'deki ucu boşta kalır."},
+    "esp_vin": {"uclar": ["e7", "esp:VIN"], "ad": ["INA219 VIN−", "ESP32 VIN / 5V"], "renk": "turuncu", "not": "3V3 pinine değil. 3V3'e 5V verilirse kart bozulur."},
+    "esp_gnd": {"uclar": ["j4", "esp:GND"], "ad": ["Ortak GND", "ESP32 GND"], "renk": "siyah", "not": "ESP32 akımının dönüş yolu."},
+    "kaynak_eksi": {"uclar": ["kaynak:-", "i4"], "ad": ["5V kaynak (−)", "Ortak GND"], "renk": "siyah", "not": "Kaynak hâlâ kapalı."},
+    "kaynak_arti": {"uclar": ["kaynak:+", "e8"], "ad": ["5V kaynak (+)", "INA219 VIN+"], "renk": "kırmızı", "not": "En son bu bağlanır. VIN− ile karışırsa akım eksi okunur."}
+  }
+}

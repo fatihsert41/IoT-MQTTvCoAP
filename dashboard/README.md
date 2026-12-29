@@ -12,9 +12,13 @@ Tarayıcı kendiliğinden http://localhost:8501 adresini açar. Panel yalnızca 
 | 1 | Özet | Seçilen paket kaybında gecikme, teslim ve trafik; temsili paket akışı |
 | 2 | Deneyler | Beş deney, protokol ve ölçüm seçimi, tekrarlar arası fark, tablo |
 | 3 | Karşı karşıya | Seçilen iki ayarın 24 koşuldaki oranı |
-| 4 | Canlı deney | Kullanıcının seçtiği koşulda simülasyonu o anda çalıştırır |
-| 5 | ESP32 | Aynı koşulda simülasyon ve ölçüm, enerji dahil |
-| 6 | Yöntem | Ölçüm tanımları ve modelin sınırları |
+| 4 | Hangisi? | Koşul ve önceliğe göre öneri. %5'ten küçük fark eşit sayılır |
+| 5 | Canlı deney | Kullanıcının seçtiği koşulda simülasyonu o anda çalıştırır |
+| 6 | Devre | Kuş bakışı prototip, şema ve adım adım bağlantı |
+| 7 | ESP32 | Aynı koşulda simülasyon ve ölçüm, enerji dahil |
+| 8 | Yol haritası | İşler, günler ve durumları |
+| 9 | Yöntem | Ölçüm tanımları ve modelin sınırları |
+| F | | Tam ekran |
 
 `sonuclar/esp32.csv` eklenince ESP32 ekranı kendiliğinden dolar. Biçim: [VERI_BICIMI.md](../docs/VERI_BICIMI.md). Ölçülmeyen değerler "Ölçülmedi" görünür.
 
@@ -26,6 +30,9 @@ Tarayıcı kendiliğinden http://localhost:8501 adresini açar. Panel yalnızca 
 | `sunucu.py` | Yerel sunucu ve canlı deney |
 | `web/app.js` | Ekranlar |
 | `web/grafik.js` | SVG grafikler |
+| `web/devre.json` | Devrenin bağlantı listesi. Çizim ve `testler/test_devre.py` bunu kullanır |
+| `web/devre.js` | Devrenin kuş bakışı görünümü ve şeması |
+| `web/yol.js` | Yol haritası. İş bitince `durum` burada değişir |
 | `web/sahne.js` | Açılıştaki temsili canlandırma. Ölçüm verisi kullanmaz |
 
 **Renkler:** CoAP mavi, MQTT turuncu. Aynı ailenin ayarları ton, kesik çizgi ve işaret biçimiyle ayrılır.
