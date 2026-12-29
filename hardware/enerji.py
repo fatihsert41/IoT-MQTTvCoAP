@@ -40,12 +40,13 @@ def satirlar(s, sure_s, saat=time.time):
     """Kart hazır olunca `sure_s` saniyelik satırı verir. Eksik satırda durur."""
     # Port açılınca Uno yeniden başlar; önceki koşudan kalan satırlar atlanır.
     for _ in range(200):
-        m = s.readline().decode("ascii", "replace").strip()
+        ham = s.readline()
+        m = ham.decode("ascii", "replace").strip()
         if m == "# HAZIR enerji-1":
             break
         if m.startswith("# HATA"):
             raise RuntimeError(m)
-        if not m:
+        if not ham:  # boş satır değil, zaman aşımı
             raise RuntimeError("Uno'dan yanıt yok. uno_enerji.ino yüklü mü?")
     else:
         raise RuntimeError("Uno hazır demedi")
@@ -73,6 +74,7 @@ def kaydet(port, sure_s, yol):
     kayit = []
     with serial.Serial(port, 115200, timeout=5) as s, \
             gecici.open("w", newline="", encoding="utf-8") as f:
+        s.reset_input_buffer()  # önceki koşudan kalan hata satırı bu kaydı durdurmasın
         w = csv.DictWriter(f, SUTUNLAR)
         w.writeheader()
         for r in satirlar(s, sure_s):
@@ -111,11 +113,22 @@ def dogrula(yuk, sifir, direnc_ohm):
     y, s = ozet(yuk), ozet(sifir)
     if y["gerilim_mV"] < EN_AZ_GERILIM_MV:
         raise ValueError(f"Yükte gerilim yok ({y['gerilim_mV']:.0f} mV). 5V kaynağı kontrol et")
+    if s["gerilim_mV"] < EN_AZ_GERILIM_MV:
+        raise ValueError("Sıfır kaydı 5V kaynak kapalıyken alınmış. Kaynak açık, yük ayrıyken yeniden al")
     beklenen = y["gerilim_mV"] / direnc_ohm
     olculen = y["akim_mA"] - s["akim_mA"]
     fark = 100 * (olculen - beklenen) / beklenen
     return {"beklenen_mA": beklenen, "olculen_mA": olculen, "sifir_mA": s["akim_mA"],
             "gerilim_mV": y["gerilim_mV"], "fark_yuzde": fark, "gecti": abs(fark) <= SINIR_YUZDE}
+
+
+def akim_ipucu(d):
+    """Sıfıra yakın akım sensör gürültüsüdür; ters bağlantı sanılmaz."""
+    if d["olculen_mA"] < -0.5 * d["beklenen_mA"]:
+        return "Akım eksi: VIN+ ile VIN- ters bağlı"
+    if abs(d["olculen_mA"]) < 0.1 * d["beklenen_mA"]:
+        return "Akım yok: direnç bağlı mı?"
+    return ""
 
 
 def main(argv=None):
@@ -145,8 +158,8 @@ def main(argv=None):
         print(f"Beklenen {d['beklenen_mA']:.2f} mA, ölçülen {d['olculen_mA']:.2f} mA "
               f"(sıfır kayması {d['sifir_mA']:.2f} çıkarıldı), fark %{d['fark_yuzde']:+.1f}: "
               + ("GEÇTİ" if d["gecti"] else "KALDI"))
-        if d["olculen_mA"] < 0:
-            print("Akım eksi: VIN+ ile VIN- ters bağlı")
+        if ipucu := akim_ipucu(d):
+            print(ipucu)
         return 0 if d["gecti"] else 1
     except (ValueError, RuntimeError, OSError) as hata:
         print(f"Hata: {hata}", file=sys.stderr)

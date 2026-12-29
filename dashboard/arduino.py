@@ -90,7 +90,7 @@ class Arduino:
             if islem == "birak":
                 self.birakilan.append(kim)
             elif kim in self.birakilan:
-                return self._yanit("kapali")
+                return self._yanit("kapali" if self.istemci is None else "diger")
             if self.istemci is not None and self.istemci != kim:
                 return self._yanit("diger")
             if islem == "birak" and self.istemci == kim:

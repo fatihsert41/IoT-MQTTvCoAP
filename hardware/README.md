@@ -12,7 +12,9 @@ ESP32'nin harcadığı enerjiyi INA219 ölçer, Uno toplar, bilgisayar kaydeder.
 Kabloları enerji kesikken bağla. İki devrede de INA219: VCC → Uno 5V, GND → Uno GND, SDA → A4, SCL → A5. Uno'nun GND'si 5V kaynağın eksisiyle ortaktır.
 
 - **Doğrulama:** 5V kaynak (+) → VIN+, VIN− → 330 Ω → GND
-- **ESP32:** 5V kaynak (+) → VIN+, VIN− → ESP32 5V/VIN, ESP32 GND → ortak GND. ESP32'nin USB'si takılı olmaz.
+- **ESP32:** 5V kaynak (+) → VIN+, VIN− → ESP32 5V/VIN, ESP32 GND → ortak GND. ESP32'nin USB'si takılı olmaz. **5V'u 3V3 pinine bağlama, kart bozulur.**
+
+Kaynağı bağlamadan önce multimetreyle kutbunu kontrol et. INA219'un şönt direncinde `R100` yazmalı, yoksa akım yanlış ölçülür.
 
 Kuş bakışı çizim ve bağlantı sırası panelin **Devre** ekranında. **Raporu aç** düğmesi A4 kurulum raporunu açar, basılmış hali: [devre-raporu.pdf](../docs/devre-raporu.pdf). Devre henüz kurulmadı. Pinleri kartın üstündeki yazıya göre bağla.
 
@@ -26,14 +28,14 @@ Uno'yu USB ile taktığında panelin **Canlı Arduino** ekranından gelen satır
 
 `uno_enerji.ino` yüklendikten sonra, `IoT-MQTTvCoAP` klasöründe:
 
-1. Direnci multimetreyle ölç.
+1. Direnci **devreye takmadan** multimetreyle ölç. Takılıyken devrenin geri kalanı ölçümü bozabilir.
 2. 5V kaynak açık, direnç VIN−'den **ayrıyken** sıfır kaymasını kaydet:
 
 ```powershell
 .\.venv\Scripts\python.exe -m hardware.enerji kaydet --cikti hardware/kayitlar/sifir.csv
 ```
 
-3. Enerjiyi kes, direnci bağla, enerjiyi ver. `330` yerine ölçtüğün değeri yaz:
+3. 5V kaynağını kapat, Uno'nun USB'sini çıkar, direnci bağla. Sonra USB'yi tak, kaynağı aç. `330` yerine ölçtüğün değeri yaz:
 
 ```powershell
 .\.venv\Scripts\python.exe -m hardware.enerji dogrula --direnc 330 --sifir hardware/kayitlar/sifir.csv

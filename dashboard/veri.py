@@ -41,12 +41,12 @@ def oku(yol, kaynak):
         raise ValueError(f"{yol.name}: kaynak sütunu yalnızca '{kaynak}' olmalı")
     if yabanci := set(d["protokol"]) - set(ADLAR):
         raise ValueError(f"{yol.name}: bilinmeyen protokol: {', '.join(map(str, yabanci))}")
-    for s in KOSUL + OLCUM:
+    for s in KOSUL + ["tekrar"] + OLCUM:
         d[s] = pd.to_numeric(d[s], errors="raise").astype(float)
     if d[METIN + KOSUL + ["tekrar", "gonderilen", "teslim"]].isna().any().any():
         raise ValueError(f"{yol.name}: Eksik koşul veya mesaj sayısı")
-    if (d["gonderilen"] <= 0).any() or (d["teslim"] > d["gonderilen"]).any():
-        raise ValueError(f"{yol.name}: teslim, gönderilenden büyük olamaz")
+    if (d["gonderilen"] <= 0).any() or not d["teslim"].between(0, d["gonderilen"]).all():
+        raise ValueError(f"{yol.name}: teslim 0 ile gönderilen arasında olmalı")
     d["teslim_orani"] = 100 * d["teslim"] / d["gonderilen"]
     d["onay_orani"] = 100 * d["onaylanan"] / d["gonderilen"]
     return d

@@ -18,6 +18,7 @@
     <h1>Uno ve INA219 devre raporu</h1>
     <p>INA219 yükün gerilimini ve akımını ölçer. Uno, ölçümleri I²C ile okur, enerjiyi toplar ve USB üzerinden bilgisayara gönderir. ESP32, deney mesajlarını Wi-Fi üzerinden MQTT veya CoAP ile gönderir.</p>
     <p class="rapor-uyari"><strong>Prototip çizim. Devre henüz kurulmadı.</strong> Pinleri kartın üstündeki yazıya göre bağla.</p>
+    <p class="rapor-uyari rapor-tehlike"><strong>Kartı bozabilecek iki hata:</strong> ESP32’nin 3V3 pinine 5 V vermek (5 V yalnızca VIN / 5V pinine bağlanır) ve kaynağın artısı ile eksisini ters bağlamak.</p>
   </header>
   <section>
     <h2>Malzemeler</h2>
@@ -31,17 +32,17 @@
   <section class="rapor-kurulum">
     <h2>Adım adım kurulum</h2>
     <ol>
-      <li><strong>Enerjiyi kes.</strong> 5 V kaynağını kapat ve USB kablolarını çıkar. Multimetreyle besleme uçlarında gerilim olmadığını kontrol et.</li>
+      <li><strong>Enerjiyi kes.</strong> 5 V kaynağını kapat ve USB kablolarını çıkar. Multimetreyle besleme uçlarında gerilim olmadığını kontrol et. Direnci devreye takmadan multimetreyle ölç ve değeri not et. INA219’un üstündeki büyük dirençte <strong>R100</strong> yazdığını kontrol et. Başka bir değer yazıyorsa akım yanlış ölçülür, devam etme.</li>
       <li><strong>Sensörü ve yükü bağla.</strong> Önce 1. devreyi kur: tabloyu numara sırasıyla izle, numaralar çizimdekilerle aynıdır. Kaynak artısını şimdilik boş bırak. Delikleri ve pin adlarını tek tek karşılaştır. ESP32 harici 5 V ile beslenirken USB’si takılı olmamalı.</li>
       <li><strong>Ortak GND’yi kontrol et.</strong> Enerji kesikken multimetreyle toprak uçlarının sürekliliğini kontrol et. Uno’nun 5 V’u ile harici kaynağın artısı birbirine bağlanmamalı.</li>
-      <li><strong>Kısa devreyi kontrol et.</strong> Enerji vermeden önce hem kaynak girişinde hem Uno beslemesinde artı ile GND arasında kısa devre olmadığını multimetreyle kontrol et. Ayrı kaynağın çıkışını bağlı değilken ölç, yaklaşık 5 V olmalı. Kaynağı yeniden kapat, artısını <strong>en son</strong> bağla.</li>
+      <li><strong>Kısa devreyi kontrol et.</strong> Enerji vermeden önce hem kaynak girişinde hem Uno beslemesinde artı ile GND arasında kısa devre olmadığını multimetreyle kontrol et. Ayrı kaynağın çıkışını bağlı değilken ölç: kırmızı uç artıda, siyah uç eksideyken yaklaşık <strong>+5 V</strong> okunmalı. Eksi değer okunursa uçlar terstir. Kaynağı yeniden kapat, artısını <strong>en son</strong> bağla.</li>
       <li><strong>Uno yazılımını yükle.</strong> Harici kaynak kapalıyken Uno’yu USB ile bağla. Arduino IDE’de Uno’yu ve portunu seç, <code>hardware/uno_enerji/uno_enerji.ino</code> dosyasını yükle. IDE’de yüklemenin tamamlanmasını bekle ve seri ekranı kapat.</li>
       <li><strong>Canlı Arduino ekranına bak.</strong> Harici kaynağı aç, panelde <a href="./#arduino">Canlı Arduino</a> ekranına geç. Durumun “Canlı” olduğunu ve son satır yaşının güncellendiğini kontrol et. Kayıt almadan önce <strong>Bağlantıyı bırak</strong> düğmesine bas ve portun kapanmasını bekle.</li>
-      <li><strong>Sıfır kaydını al.</strong> Enerjiyi kes, 330 Ω direnci multimetreyle ölç ve VIN− ucundan ayır. 5 V kaynağını aç, direncin o ucunun boşta kaldığını kontrol et. Depo kökünde komutu çalıştır ve <code>sifir.csv</code> oluştuğunu kontrol et.
+      <li><strong>Sıfır kaydını al.</strong> 5 V kaynağını kapat ve Uno’nun USB’sini çıkar. Direncin VIN− ucunu (e7) çıkar, bu uç hiçbir yere değmesin. USB’yi tak, 5 V kaynağını aç. Depo kökünde komutu çalıştır ve <code>sifir.csv</code> oluştuğunu kontrol et.
         <pre><code>.\.venv\Scripts\python.exe -m hardware.enerji kaydet --cikti hardware/kayitlar/sifir.csv</code></pre></li>
-      <li><strong>330 Ω denemesini yap.</strong> Enerjiyi kes, direnci bağla ve enerjiyi geri ver. Komutta <code>330</code> yerine multimetrede okuduğun değeri yaz. Sonuçtaki akım farkını ve geçme durumunu kontrol et.
+      <li><strong>330 Ω denemesini yap.</strong> 5 V kaynağını kapat ve Uno’nun USB’sini çıkar. Direncin ucunu e7’ye geri tak, sonra USB’yi tak ve kaynağı aç. Komutta <code>330</code> yerine 1. adımda ölçtüğün değeri yaz. Sonuçtaki akım farkını ve geçme durumunu kontrol et.
         <pre><code>.\.venv\Scripts\python.exe -m hardware.enerji dogrula --direnc 330 --sifir hardware/kayitlar/sifir.csv</code></pre></li>
-      <li><strong>ESP32 devresine geç.</strong> Yalnızca 330 Ω denemesi geçtiyse yap. ESP32 yazılımını önce USB ile yükle, sonra USB’sini çıkar. Enerjiyi kes, direnci çıkar ve ikinci devrenin tablosundaki ESP32 kablolarını bağla. 3. ve 4. adımdaki kontrolleri yinele, kaynağın artısını yine en son bağla.</li>
+      <li><strong>ESP32 devresine geç.</strong> Yalnızca 330 Ω denemesi geçtiyse yap. ESP32 yazılımını önce USB ile yükle, sonra ESP32’nin USB’sini çıkar. 5 V kaynağını kapat ve Uno’nun USB’sini çıkar, <strong>e8’deki artı kabloyu sök</strong>. Direnci çıkar, ikinci devrenin tablosundaki ESP32 kablolarını bağla. INA219 VIN−’den gelen kablo ESP32’nin <strong>VIN / 5V</strong> pinine gider, <strong>3V3’e asla</strong>. 3. ve 4. adımdaki kontrolleri yinele, kaynağın artısını yine en son bağla.</li>
     </ol>
   </section>
   <section>
@@ -55,7 +56,7 @@
       <tbody>
         <tr><td>INA219 bulunamadı</td><td>Sensör beslemesi veya I²C hattı eksik</td><td>Enerjiyi kes. VCC, GND, SDA ve SCL’yi tabloyla karşılaştır.</td></tr>
         <tr><td>Akım eksi</td><td>VIN+ ve VIN− ters veya sıfır kayması var</td><td>Enerjiyi kes. Akım yolunu kontrol et. Yük ayrıyken sıfır kaydı al.</td></tr>
-        <tr><td>Akım 0</td><td>Yük açıkta veya sensör atlanmış</td><td>Enerjiyi kes. Yükün dönüş yolunu ve VIN uçlarının ayrı olduğunu kontrol et.</td></tr>
+        <tr><td>Akım 0</td><td>Yük açıkta veya sensör atlanmış</td><td>Enerjiyi kes. Direncin veya ESP32’nin takılı olduğunu, dönüş yolunu ve VIN uçlarının ayrı olduğunu kontrol et.</td></tr>
         <tr><td>Gerilim yok</td><td>5 V kaynak kapalı veya GND ortak değil</td><td>Kaynağı ölç. Enerjiyi kesip ortak GND’yi kontrol et.</td></tr>
         <tr><td>Port meşgul</td><td>Panel, kayıt komutu veya IDE portu tutuyor</td><td>Kayıt ve yükleme öncesi Canlı Arduino bağlantısını bırak. IDE seri ekranını veya çalışan kaydı kapat.</td></tr>
         <tr><td>Birden çok kart</td><td>Birden çok USB seri portu var</td><td>Canlı Arduino ekranında Uno’nun portunu seç. Gerekirse diğer kartları çıkar.</td></tr>

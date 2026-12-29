@@ -64,7 +64,10 @@ void setup() {
 void loop() {
   unsigned int v, s, bos;
   if (!oku(2, v)) dur(F("I2C"));
-  if (!(v & 2)) return;  // yeni ölçüm hazır değil
+  if (!(v & 2)) {  // yeni ölçüm hazır değil
+    if (micros() - onceki > EN_UZUN_BOSLUK_US) dur(F("olcum boslugu"));
+    return;
+  }
   if (!oku(1, s) || !oku(3, bos)) dur(F("I2C"));  // 3'ü okumak hazır bitini temizler
   unsigned long simdi = micros(), dt = simdi - onceki;
   onceki = simdi;

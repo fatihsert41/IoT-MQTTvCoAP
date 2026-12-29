@@ -9,6 +9,7 @@
 .rapor h2{font:700 22px/1.2 var(--baslik);margin:18px 0 7px}
 .rapor header p{margin-top:10px}
 .rapor-uyari{padding:9px 12px;border:1px solid #d6bb72;border-radius:6px;background:#fff4d5}
+.rapor-tehlike{border-color:#d98a80;background:#fdeae7}
 .rapor ul,.rapor ol{padding-left:24px;margin:6px 0}
 .rapor ol li{margin-bottom:7px}
 .rapor figure{margin:12px 0}
@@ -21,7 +22,9 @@
 @page{size:A4;margin:12mm}
 @media print{
   html:has(.rapor),.rapor{background:#fff}
-  .rapor{font-size:10pt;line-height:1.35}
+  .rapor{font-size:9.5pt;line-height:1.33}
+  .rapor header p{margin-top:6px}
+  .rapor-uyari{padding:5px 10px}
   .rapor main{max-width:none;padding:0}
   .rapor nav{display:none}
   .rapor h2,.rapor figcaption{break-after:avoid}
@@ -31,8 +34,8 @@
   .rapor figure{margin:5px 0 6px}
   .rapor figure:nth-of-type(2) svg{display:block;width:74%;margin:auto}
   /* İlk devre, başlık ve malzemelerle aynı sayfaya sığar. */
-  .rapor-devre:first-child figure svg{display:block;width:80%;margin:auto}
-  .rapor-devre:first-child figure:nth-of-type(2) svg{width:54%}
+  .rapor-devre:first-child figure svg{display:block;width:74%;margin:auto}
+  .rapor-devre:first-child figure:nth-of-type(2) svg{width:50%}
   .rapor h1{font-size:22pt}
   .rapor h2{font-size:14pt;margin:10px 0 4px}
   .rapor ol li{margin-bottom:4px}

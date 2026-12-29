@@ -189,3 +189,27 @@ def test_zaman_asimi_kart_hatasi_ve_veri_kesilmesi(ortam):
     o.port.satirlar.append(OSError("USB çıkarıldı"))
     o.a.adim()
     assert o.port.kapali and o.istek()["durum"] == "kesildi"
+
+
+def canli(o):
+    o.kart()
+    o.istek("baglan")
+    o.port.satirlar.extend([HAZIR, satir(0), satir(1)])
+    for _ in range(4):
+        o.a.adim()
+    r = o.istek()
+    assert [s["sira"] for s in r["satirlar"]] == [0, 1]
+    return r
+
+
+def test_birakinca_gorulen_satirlar_yeniden_gelmez(ortam):
+    r = canli(ortam)
+    assert ortam.istek("birak", oturum=r["oturum"], sira=1)["satirlar"] == []
+
+
+def test_birakan_sekme_yeni_sahibin_verisini_gormez(ortam):
+    ortam.istek("birak")
+    ortam.istek = lambda islem="izle", **ek: ortam.a.istek({"istemci": "yeni", "islem": islem} | ek)
+    canli(ortam)
+    r = ortam.a.istek({"istemci": "test", "islem": "izle"})
+    assert (r["durum"], r["port"], r["satirlar"]) == ("diger", None, [])
