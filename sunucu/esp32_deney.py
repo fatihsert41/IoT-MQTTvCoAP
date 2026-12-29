@@ -16,10 +16,10 @@ from statistics import median, quantiles
 import serial
 
 from hardware.enerji import SUTUNLAR, satirlar
+from .esp32_http import ESP32_HTTP
 from .olcum import varislar
 
 ARALIK_MS = 100
-OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 SONUCLAR = Path("sonuclar")
 CANLI_YOL = SONUCLAR / "esp32_canli.json"
 
@@ -207,7 +207,7 @@ class Deney:
         istek = urllib.request.Request(
             f"http://{self.a.esp32}:8080/{yol}", method="POST" if post else "GET",
             headers={"X-Deney-Anahtari": self.anahtar})
-        return OPENER.open(istek, timeout=timeout)
+        return ESP32_HTTP.open(istek, timeout=timeout)
 
     def saat(self):
         olcumler = []

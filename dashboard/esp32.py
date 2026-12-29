@@ -14,6 +14,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from serial.tools.list_ports import comports
+from sunucu.esp32_http import ESP32_HTTP
 
 OZEL_AGLAR = tuple(ipaddress.ip_network(ag) for ag in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 AKTIF = {"hazirlaniyor", "olculuyor", "dogrulaniyor"}
@@ -177,8 +178,7 @@ class SunumSureci:
 
 def esp32_tanindi(adres):
     try:
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open(f"http://{adres}:8080/kimlik", timeout=2) as cevap:
+        with ESP32_HTTP.open(f"http://{adres}:8080/kimlik", timeout=2) as cevap:
             return cevap.read(24) == b"esp32-o33"
     except OSError:
         return False
@@ -192,8 +192,7 @@ def esp32_yanitliyor(adres):
             return False
         istek = urllib.request.Request(
             f"http://{adres}:8080/saat", headers={"X-Deney-Anahtari": anahtar[1]})
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open(istek, timeout=2) as cevap:
+        with ESP32_HTTP.open(istek, timeout=2) as cevap:
             int(cevap.read(40))
         return True
     except (OSError, ValueError):
