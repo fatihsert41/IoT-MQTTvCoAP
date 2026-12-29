@@ -14,7 +14,7 @@ Kabloları enerji kesikken bağla. İki devrede de INA219: VCC → Uno 5V, GND �
 - **Doğrulama:** 5V kaynak (+) → VIN+, VIN− → 330 Ω → GND
 - **ESP32:** 5V kaynak (+) → VIN+, VIN− → ESP32 5V/VIN, ESP32 GND → ortak GND. ESP32'nin USB'si takılı olmaz.
 
-Kuş bakışı çizim ve bağlantı sırası panelin **Devre** ekranında. Çizim prototiptir, pinleri kartın üstündeki yazıya göre bağla.
+Kuş bakışı çizim ve bağlantı sırası panelin **Devre** ekranında. **Raporu aç** düğmesi A4 kurulum raporunu açar, basılmış hali: [devre-raporu.pdf](../docs/devre-raporu.pdf). Devre henüz kurulmadı. Pinleri kartın üstündeki yazıya göre bağla.
 
 Uno'yu USB ile taktığında panelin **Canlı Arduino** ekranından gelen satırları görebilirsin. Arduino IDE ile yüklemeden veya aşağıdaki komutları çalıştırmadan önce **Bağlantıyı bırak** düğmesine bas. Panelin CSV çıktısı önizleme içindir. Resmî deney kaydını `hardware.enerji kaydet` alır.
 
