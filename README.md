@@ -8,7 +8,7 @@ SENG 423 Nesnelerin İnterneti, 2026-2027 Güz. Grup 20, konu O33.
 
 | Bölüm | İçerik | Durum |
 |---|---|---|
-| `simulasyon/` | Altı protokol ayarı için olay tabanlı ağ simülasyonu | Sırada |
+| [`simulasyon/`](simulasyon/README.md) | Altı protokol ayarı için olay tabanlı ağ simülasyonu | Hazır |
 | `dashboard/` | Simülasyon ve ESP32 sonuçlarını karşılaştıran panel | Sırada |
 | `hardware/` | ESP32 göndericisi, Uno ve INA219 enerji ölçümü | Sırada |
 | `sunucu/` | Mosquitto, aiocoap, paket kaybı ve kayıt | Sırada |
