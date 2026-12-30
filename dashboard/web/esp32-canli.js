@@ -42,28 +42,61 @@ function satirlar(sonuc) {
     </table></div>`;
 }
 
-function gucGrafigi(g) {
-  const p = (g?.noktalar ?? []).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
-  if (!p.length) return '<section class="kart esp-grafik"><h3>Güç grafiği</h3><p class="not">Uno ölçüm gönderdiğinde çizilir.</p></section>';
-  const protokol = PROTOKOLLER.find(a => a.anahtar === g.protokol);
-  const bas = p[0][0], son = Math.max(bas + 0.1, p.at(-1)[0]);
-  const degerler = p.map(([, y]) => y);
-  const alt = Math.floor(Math.min(...degerler) / 25) * 25 - 10;
-  const ust = Math.ceil(Math.max(...degerler) / 25) * 25 + 10;
-  const x = t => 58 + 786 * (t - bas) / (son - bas);
-  const y = w => 167 - 142 * (w - alt) / (ust - alt);
-  const renk = g.protokol === 'mqtt' ? 'var(--turuncu)' : 'var(--mavi)';
+function gucGrafigi(v) {
+  const seriler = PROTOKOLLER.flatMap(protokol => {
+    const canli = v.grafik?.protokol === protokol.anahtar;
+    const g = canli ? v.grafik : v.grafikler?.[protokol.anahtar];
+    const p = Array.isArray(g?.noktalar) ? g.noktalar.filter(n => Array.isArray(n) &&
+      Number.isFinite(n[0]) && Number.isFinite(n[1])) : [];
+    return p.length ? [{...protokol, p, tekrar: g.tekrar, canli}] : [];
+  });
+  if (!seriler.length) return '<section class="kart esp-grafik"><h3>MQTT ve CoAP güç grafiği</h3><p class="not">Uno ölçüm gönderdiğinde çizilir.</p></section>';
+  const noktalar = seriler.flatMap(s => s.p);
+  const bas = Math.floor(Math.min(...noktalar.map(p => p[0])));
+  const son = Math.max(bas + 1, Math.ceil(Math.max(...noktalar.map(p => p[0]))));
+  const degerler = noktalar.map(([, y]) => y);
+  const alt = Math.floor((Math.min(...degerler) - 5) / 10) * 10;
+  const ust = Math.ceil((Math.max(...degerler) + 5) / 10) * 10;
+  const x = t => 62 + 768 * (t - bas) / (son - bas);
+  const y = w => 170 - 144 * (w - alt) / (ust - alt);
   const izgara = [alt, (alt + ust) / 2, ust].map(w =>
-    `<line x1="58" x2="844" y1="${y(w)}" y2="${y(w)}"/><text x="47" y="${y(w) + 4}" text-anchor="end">${sayi(w)}</text>`).join('');
-  return `<section class="kart esp-grafik"><h3>Güç grafiği</h3>
-    <p class="not">${protokol?.ad ?? 'ESP32'} · Tekrar ${sayi(g.tekrar)} · Son ölçüm penceresi</p>
-    <svg viewBox="0 0 860 205" role="img" aria-label="Uno ölçümüne göre zamana bağlı ESP32 gücü">
-      <text x="14" y="14">mW</text>${izgara}
-      <polyline stroke="${renk}" points="${p.map(([t, w]) => `${x(t)},${y(w)}`).join(' ')}"/>
-      <circle cx="${x(p.at(-1)[0])}" cy="${y(p.at(-1)[1])}" r="3" fill="${renk}"/>
-      <text x="58" y="192">${sayi(bas, 1, 's')}</text>
-      <text x="844" y="192" text-anchor="end">${sayi(son, 1, 's')}</text>
-    </svg></section>`;
+    `<line x1="62" x2="830" y1="${y(w)}" y2="${y(w)}"/><text x="50" y="${y(w) + 4}" text-anchor="end">${sayi(w)}</text>`).join('');
+  return `<section class="kart esp-grafik"><h3>MQTT ve CoAP güç grafiği</h3>
+    <div class="esp-grafik-lejant">${seriler.map(s => `<span class="${s.anahtar}"><i></i>${s.ad} · tekrar ${sayi(s.tekrar)}${s.canli && v.kosu ? ' · son ölçüm' : ''}</span>`).join('')}</div>
+    <svg viewBox="0 0 860 226" role="img" aria-label="MQTT ve CoAP için aynı eksende Uno güç ölçümleri">
+      <text x="12" y="14">Güç (mW)</text>${izgara}
+      ${seriler.map(s => {
+        const renk = s.anahtar === 'mqtt' ? 'var(--turuncu)' : 'var(--mavi)';
+        return `<polyline stroke="${renk}" points="${s.p.map(([t, w]) => `${x(t)},${y(w)}`).join(' ')}"/>
+          <circle cx="${x(s.p.at(-1)[0])}" cy="${y(s.p.at(-1)[1])}" r="3" fill="${renk}"/>`;
+      }).join('')}
+      ${Array.from({length: 5}, (_, i) => {
+        const t = bas + (son - bas) * i / 4;
+        return `<text x="${x(t)}" y="194" text-anchor="middle">${sayi(t, 1)}</text>`;
+      }).join('')}
+      <text x="446" y="218" text-anchor="middle">Koşu başlangıcından itibaren (s)</text>
+    </svg>
+    <p class="not">${seriler.length === 2 ? 'Çizgiler iki protokolün son ölçümlerini aynı ölçekte gösterir.' : 'Diğer protokol ölçüm verdiğinde ikinci çizgi eklenir.'} Grafik anlık gücü, sonuç kartları ise koşu boyunca teslim edilen mesaj başına enerjiyi gösterir.</p></section>`;
+}
+
+function yorum(sonuc) {
+  const mqtt = sonuc.filter(r => r.protokol === 'MQTT_QOS1');
+  const coap = sonuc.filter(r => r.protokol === 'COAP_CON_AYARLI');
+  const ortak = new Set(mqtt.map(r => r.tekrar).filter(t => coap.some(r => r.tekrar === t)));
+  if (!ortak.size) return 'İlk MQTT–CoAP çifti tamamlanınca sonuçlar karşılaştırılır.';
+  const gruplar = [mqtt, coap].map(R => R.filter(r => ortak.has(r.tekrar)));
+  const cumle = (alan, ad, birim, ondalik) => {
+    const [m, c] = gruplar.map(R => medyan(R.map(r => r[alan])));
+    if (m == null || c == null) return '';
+    const fark = Math.abs(m - c);
+    return fark < 10 ** -ondalik / 2 ? `${ad} iki protokolde aynı yuvarlandı.`
+      : `${m < c ? 'MQTT QoS 1' : 'CoAP CON'} için ${ad.toLocaleLowerCase('tr-TR')} medyanı ${sayi(fark, ondalik, birim)} daha düşük.`;
+  };
+  return [
+    `${ortak.size} tamamlanmış çiftin karşılaştırması.`,
+    cumle('enerji_mj_mesaj', 'Enerji / mesaj', 'mJ', 2),
+    cumle('islem_p95_ms', 'Onay p95', 'ms', 1),
+  ].filter(Boolean).join(' ');
 }
 
 function ciz(v) {
@@ -90,7 +123,8 @@ function ciz(v) {
       <div><dt>Anlık güç</dt><dd>${sayi(canli ? k.guc_mw : null, 1, 'mW')}</dd></div></dl></div>` : ''}
     ${v.hata ? `<p class="uyari" role="alert">${kacis(v.hata)}</p>` : ''}
     <div class="izgara iki">${PROTOKOLLER.map(p => sonucKarti(p, sonuc, v.tekrar)).join('')}</div>
-    ${gucGrafigi(v.grafik)}
+    <p class="not esp-yorum">${yorum(sonuc)}</p>
+    ${gucGrafigi(v)}
     ${sonuc.length ? `<details class="kart esp-ayrinti"><summary>Koşu ayrıntıları</summary>${satirlar(sonuc)}</details>` : ''}
     </section>`;
 }
@@ -113,7 +147,9 @@ export function espCanliEkrani(kap) {
   const bulDugmesi = form.querySelector('[value="bul"]');
   form.elements.esp32.value = sessionStorage.getItem('esp32-adres') ?? '';
   form.elements.port.value = sessionStorage.getItem('esp32-port') ?? 'COM13';
-  let zaman, son, istek, kapali = false, gonderiliyor = false;
+  let zaman, son, istek, kapali = false, gonderiliyor = false, otomatikArandi = false;
+  const aktifMi = v => ['baslatiliyor', 'hazirlaniyor', 'olculuyor', 'dogrulaniyor'].includes(v.durum) &&
+    (!v.zaman_ms || Date.now() - v.zaman_ms < 20_000);
   function durumCiz(v) {
     const html = ciz(v);
     if (html !== son) {
@@ -121,8 +157,7 @@ export function espCanliEkrani(kap) {
       gosterim.innerHTML = son = html;
       if (acik && gosterim.querySelector('.esp-ayrinti')) gosterim.querySelector('.esp-ayrinti').open = true;
     }
-    const aktif = ['baslatiliyor', 'hazirlaniyor', 'olculuyor', 'dogrulaniyor'].includes(v.durum);
-    for (const b of dugmeler) b.disabled = gonderiliyor || (aktif && (!v.zaman_ms || Date.now() - v.zaman_ms < 20_000));
+    for (const b of dugmeler) b.disabled = gonderiliyor || aktifMi(v);
   }
   form.onsubmit = async event => {
     event.preventDefault();
@@ -167,7 +202,7 @@ export function espCanliEkrani(kap) {
       }
     } catch (hata) {
       if (!kapali) {
-        mesaj.textContent = hata.message;
+        mesaj.textContent = hata instanceof TypeError ? 'Panele ulaşılamadı. Bağlantıyı kontrol edip tekrar dene.' : hata.message;
         for (const b of dugmeler) b.disabled = false;
       }
     } finally {
@@ -184,6 +219,10 @@ export function espCanliEkrani(kap) {
         const v = await cevap.json();
         if (kapali) return;
         durumCiz(v);
+        if (!otomatikArandi && !aktifMi(v) && !form.elements.esp32.value) {
+          otomatikArandi = true;
+          form.requestSubmit(bulDugmesi);
+        }
       } catch {
         if (!kapali && !son) gosterim.innerHTML = '<p class="uyari">Canlı ölçüm durumu okunamadı.</p>';
       }
@@ -191,6 +230,5 @@ export function espCanliEkrani(kap) {
     if (!kapali) zaman = setTimeout(oku, 1000);
   }
   oku();
-  if (!form.elements.esp32.value && !document.hidden) form.requestSubmit(bulDugmesi);
   return () => { kapali = true; clearTimeout(zaman); istek?.abort(); };
 }

@@ -232,30 +232,31 @@ function canliCiz() {
 }
 
 function espCiz() {
-  espKapat?.();
-  const bas = '<div class="sayfa"><h1>ESP32</h1></div><div id="esp32-canli"></div>';
+  if (!$('#esp32-canli')) {
+    ekran.innerHTML = '<div class="sayfa"><h1>MQTT ve CoAP · Canlı ESP32</h1></div><div id="esp32-canli"></div><div id="esp32-arsiv"></div>';
+  }
+  if (!espKapat) espKapat = espCanliEkrani($('#esp32-canli'));
+  const arsiv = $('#esp32-arsiv');
   if (!V) {
-    ekran.innerHTML = bas + (veriHatasi ? '<p class="not">Kayıtlı karşılaştırma verisi okunamadı.</p>' : '');
-    espKapat = espCanliEkrani($('#esp32-canli'));
+    arsiv.textContent = veriHatasi ? 'Kayıtlı karşılaştırma verisi okunamadı.' : '';
     return;
   }
   if (!V.esp.length) {
-    const R = [0, 20].flatMap(q => ['MQTT_QOS1', 'COAP_CON_AYARLI'].map(p => V.sim.find(r => r.deney === 'kayip' && r.kayip_yuzde === q && r.protokol === p)));
-    ekran.innerHTML = `${bas}<p class="uyari"><b>ESP32 ölçümü henüz yok.</b> <code>sonuclar/esp32.csv</code> eklenince bu ekran kendiliğinden dolar.</p>
-      <section class="kart"><h2>İlk ölçülecek koşullar</h2><p class="not">Simülasyon değerleri. ${kosulYaz(R[0], 'kayip_yuzde')}.</p>${tablo(['Ayar', 'Kayıp', 'İşlem p95', 'Teslim oranı', 'Bayt / mesaj', 'ESP32', 'Enerji'], R.map(r => [kim(r.protokol), '%' + r.kayip_yuzde, ...['islem_p95_ms', 'teslim_orani', 'bayt_mesaj'].map(o => yaz(o, r[o].deger)), '<span class="bos">Ölçülmedi</span>', '<span class="bos">Ölçülmedi</span>']))}</section>`;
-    espKapat = espCanliEkrani($('#esp32-canli'));
+    arsiv.innerHTML = '<p class="not">Kayıtlı ESP32 ölçümü henüz yok.</p>';
     return;
   }
   const O = Object.keys(V.olcutler), o = D.espOlcut, F = V.fark.filter(f => f.olcut === o), ol = V.olcutler[o];
   const degisen = Object.keys(KOSUL).filter(q => new Set(F.map(f => f[q])).size > 1);
   const ad = f => [V.adlar[f.protokol], ...degisen.map(q => KOSUL[q](f[q]))].join(', ');
   const veri = F.flatMap(f => [{ad: 'Simülasyon', renk: '#5f7199', y: f.simulasyon}, {ad: 'ESP32', renk: STIL[f.protokol].renk, y: f.esp32}]);
-  ekran.innerHTML = `${bas}<div class="sayfa"><h2>Kayıtlı deney ve simülasyon</h2></div><div class="arac"><label><span class="etiket">Ölçüm</span><select>${secenek(O, o, x => V.olcutler[x].ad)}</select></label></div>
-    <div class="izgara iki">${F.map((f, i) => `<section class="kart"><h2 class="kim">${ornek(STIL[f.protokol])}${kacis(ad(f))}</h2><div class="cizim" data-i="${i}"></div></section>`).join('')}</div>
+  const grafikNotu = f => f.esp32 == null ? 'Bu koşulda ESP32 ölçümü yok.' :
+    f.simulasyon == null ? `ESP32 ölçümü ${yaz(o, f.esp32)}. Bu ölçüt için model değeri yok.` :
+    `ESP32’de ${yaz(o, f.esp32)}, simülasyonda ${yaz(o, f.simulasyon)}.`;
+  arsiv.innerHTML = `<div class="sayfa"><h2>Kayıtlı deney ve simülasyon</h2></div><div class="arac"><label><span class="etiket">Ölçüm</span><select>${secenek(O, o, x => V.olcutler[x].ad)}</select></label></div>
+    <div class="izgara iki">${F.map((f, i) => `<section class="kart"><h2 class="kim">${ornek(STIL[f.protokol])}${kacis(ad(f))}</h2><div class="cizim" data-i="${i}"></div><p class="not">${grafikNotu(f)}</p></section>`).join('')}</div>
     <section class="kart"><h2>${ol.ad}</h2>${tablo(['Koşul', 'Simülasyon', 'ESP32', 'Fark', 'Fark (%)'], F.map(f => [kacis(ad(f)), f.simulasyon == null ? '<span class="bos">Yok</span>' : yaz(o, f.simulasyon), yaz(o, f.esp32), f.fark == null ? '-' : sayi(f.fark, ol.ondalik, ol.birim === '%' ? 'puan' : ol.birim), f.fark_yuzde == null ? '-' : sayi(f.fark_yuzde, 1, '%')]))}<p class="not" style="margin-top:12px">Fark = ESP32 - simülasyon. Simülasyon enerji hesaplamaz.</p></section>`;
-  $('select').onchange = e => { D.espOlcut = e.target.value; espCiz(); };
-  for (const g of ekran.querySelectorAll('[data-i]')) satirlar(g, {veri: veri.slice(g.dataset.i * 2, g.dataset.i * 2 + 2), tur: 'cubuk', yaz: v => yaz(o, v), ad: ol.ad});
-  espKapat = espCanliEkrani($('#esp32-canli'));
+  $('select', arsiv).onchange = e => { D.espOlcut = e.target.value; espCiz(); };
+  for (const g of arsiv.querySelectorAll('[data-i]')) satirlar(g, {veri: veri.slice(g.dataset.i * 2, g.dataset.i * 2 + 2), tur: 'cubuk', yaz: v => yaz(o, v), ad: ol.ad});
 }
 
 const ekranId = () => Object.hasOwn(EKRAN, location.hash.slice(1)) ? location.hash.slice(1) : 'ozet';

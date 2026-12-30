@@ -50,7 +50,7 @@ class SunumKaydi:
     def __init__(self, a, yol=CANLI_YOL):
         self.yol = yol
         self.veri = dict(durum="hazirlaniyor", adet=a.adet, tekrar=a.tekrar,
-                         kayip_yuzde=a.kayip, kosu=None, sonuc=[])
+                         kayip_yuzde=a.kayip, kosu=None, sonuc=[], grafikler={})
         self.guncelle()
 
     def guncelle(self, **alanlar):
@@ -68,7 +68,13 @@ class SunumKaydi:
     def baslat(self, protokol, tekrar, deneme):
         kosu = dict(protokol=protokol, tekrar=tekrar, deneme=deneme, teslim=0,
                     guc_mw=None, akim_ma=None, gecen_s=None)
-        self.guncelle(durum="hazirlaniyor", kosu=kosu)
+        self.guncelle(durum="hazirlaniyor", kosu=kosu, grafik=None)
+
+    def tamamla(self, sonuc):
+        grafik = self.veri["grafik"]
+        if grafik:
+            self.veri["grafikler"][grafik["protokol"]] = grafik
+        self.guncelle(durum="dogrulaniyor", kosu=None, grafik=None, sonuc=sonuc)
 
     def olcum(self, klasor, uno, bas):
         kosu = self.veri["kosu"]
@@ -432,7 +438,7 @@ def deneyleri_calistir(a, deney, uno, tablo, tamamlanan, plan, sunum):
                 tablo.append(sonuc)
                 csv_yaz(plan, sonuc.keys(), tablo)
                 if sunum:
-                    sunum.guncelle(durum="dogrulaniyor", kosu=None, sonuc=tablo)
+                    sunum.tamamla(tablo)
                 print(f"{len(tablo)}/{toplam} {sonuc}", flush=True)
 
 
