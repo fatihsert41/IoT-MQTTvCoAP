@@ -99,6 +99,10 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 .esp-grafik text{fill:var(--yazi2);font:12px var(--govde)}
 .esp-grafik line{stroke:var(--cizgi2)}
 .esp-grafik polyline{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.esp-grafik-lejant{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:8px;color:var(--yazi2);font-size:13px}
+.esp-grafik-lejant i{display:inline-block;width:15px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle;background:var(--mavi)}
+.esp-grafik-lejant .mqtt i{background:var(--turuncu)}
+.esp-yorum{padding:0 4px}
 .esp-oturum{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .esp-durum{color:var(--yazi2);font-size:14px}
 .esp-protokol{border-left:3px solid var(--protokol)}
