@@ -233,7 +233,15 @@ function canliCiz() {
 
 function espCiz() {
   if (!$('#esp32-canli')) {
-    ekran.innerHTML = '<div class="sayfa"><h1>MQTT ve CoAP · Canlı ESP32</h1></div><div id="esp32-canli"></div><div id="esp32-arsiv"></div>';
+    ekran.innerHTML = `<div class="sayfa esp-baslik"><div><h1>MQTT ve CoAP · Canlı ESP32</h1>
+      <p>Canlı bağlantı aksarsa kayıtlı gerçek ölçümlerle devam edebilirsin.</p></div>
+      <button type="button" class="dugme ikincil" id="esp32-arsiv-ac">Kayıtlı ölçümleri göster</button></div>
+      <div id="esp32-canli"></div><div id="esp32-arsiv" tabindex="-1"></div>`;
+    $('#esp32-arsiv-ac').onclick = () => {
+      const hedef = $('#esp32-arsiv');
+      hedef.focus({preventScroll: true});
+      hedef.scrollIntoView({block: 'start'});
+    };
   }
   if (!espKapat) espKapat = espCanliEkrani($('#esp32-canli'));
   const arsiv = $('#esp32-arsiv');
