@@ -1,16 +1,35 @@
-# IoT: MQTT ve CoAP karşılaştırması
+# MQTT ve CoAP karşılaştırması
 
-Aynı sensör verisi MQTT ve CoAP ile gönderildiğinde gecikme, teslim oranı, ağ trafiği ve enerji nasıl değişiyor? Bu soruyu önce simülasyonda, sonra ESP32 ile gerçek ağda inceliyoruz. Sonuçlar tek bir panelde yan yana gösteriliyor.
+Aynı 128 baytlık sensör verisini MQTT ve CoAP ile gönderip teslim oranını, onay gecikmesini, ağ trafiğini ve enerji tüketimini karşılaştıran IoT projesi. SENG 423, Grup 20, O33.
 
-SENG 423 Nesnelerin İnterneti, 2026-2027 Güz. Grup 20, konu O33.
+## Dashboard
 
-## Bölümler
+![Dashboard Özet ekranı, yüzde 20 paket kaybında simülasyon sonuçları](docs/dashboard.png)
 
-| Bölüm | İçerik | Durum |
-|---|---|---|
-| [`simulasyon/`](simulasyon/README.md) | Altı protokol ayarı için olay tabanlı ağ simülasyonu | Hazır |
-| [`dashboard/`](dashboard/README.md) | Simülasyon ve ESP32 karşılaştırması, canlı Uno ekranı ve A4 devre raporu | Panel hazır, gerçek devre ve ESP32 verisi bekleniyor |
-| [`hardware/`](hardware/README.md) | Uno ve INA219 ile enerji ölçümü, ESP32 göndericisi | Enerji yazılımı hazır, devrede denenmedi. ESP32 sırada |
-| [`sunucu/`](sunucu/README.md) | Mosquitto, aiocoap, paket kaybı ve kayıt | Bilgisayardan denendi. ESP32 erişimi açık konu |
+**Özet** kayıtlı simülasyon sonuçlarını gösterir. **Simülasyon** paket kaybı, gecikme, bant genişliği, veri boyutu ve gönderim aralığıyla yeni model koşuları çalıştırır. **Canlı ESP32** donanım provasını yönetir ve kayıtlı gerçek ölçümleri açar. **Devre** bağlantıları adım adım gösterir.
 
-Deney tasarımı ve ölçüm tanımları: [docs/PLAN.md](docs/PLAN.md) · Ortak dosya biçimi: [docs/VERI_BICIMI.md](docs/VERI_BICIMI.md)
+## Fiziksel düzenek
+
+![Breadboard üzerindeki ESP32 ve INA219 ile USB üzerinden bağlı Arduino Uno](docs/devre-fotografi.jpg)
+
+Adaptör ESP32’yi INA219 üzerinden besler. Arduino Uno sensörün akım ve gerilim ölçümlerini USB üzerinden bilgisayara aktarır. ESP32, Wi-Fi üzerinden MQTT için Mosquitto’ya, CoAP için aiocoap sunucusuna mesaj gönderir. Panel anlık gücü mW, teslim edilen mesaj başına enerjiyi mJ/mesaj olarak gösterir. [Bağlantı şeması](docs/devre-esp32.png) ve [devre raporu](docs/devre-raporu.pdf) montajı ayrıntılandırır.
+
+## Deneyler
+
+- **Simülasyon:** Altı protokol ayarı, 24 ağ koşulu, koşul ve ayar başına 10 tekrar. [Sonuçlar](sonuclar/simulasyon.csv)
+- **ESP32:** MQTT QoS 1 ve ayarlı CoAP CON, %0 ve %20 paket kaybı, koşul başına 5 tekrar ve her koşuda 300 mesaj. [Ölçümler](sonuclar/esp32.csv)
+- **Kayıtlı %20 koşulunda** onay p95 medyanı MQTT için yaklaşık 6.020 ms, CoAP için 931 ms. Enerji medyanı sırasıyla 89,16 ve 64,85 mJ/mesaj. %0 koşulunda enerji değerleri birbirine yakındı. Bu sonuçlar uygulanan ağ ayarlarına ve ölçüm düzeneğine aittir.
+
+## Yerel çalıştırma
+
+Windows PowerShell’de, depo kökünde ve Python 3.12 ile:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m dashboard
+```
+
+Panel adresi [localhost:8501](http://localhost:8501). Simülasyon ve kayıtlı ölçümler için devre bağlamak gerekmez. Canlı deney kurulumu için [ESP32 yazılımı](hardware/esp32_deney/README.md), [enerji ölçümü](hardware/README.md) ve [WSL sunucuları](sunucu/README.md) belgelerini izle.
+
+[Deney planı](docs/PLAN.md) · [Veri biçimi](docs/VERI_BICIMI.md) · [Dashboard](dashboard/README.md)
