@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MQTT ve CoAP karşılaştırması</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='5' cy='8' r='4' fill='%233d9bff'/><circle cx='11' cy='8' r='3' fill='%23ec7a30'/></svg>">
+<link rel="stylesheet" href="yazi.css">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header class="ust">
+  <a class="marka" href="#ozet"><i></i><b>MQTT</b><span>/</span><b>CoAP</b></a>
+  <nav id="menu" aria-label="Ekranlar, kısayollar 1–9 ve 0" title="Ekran kısayolları 1–9 ve 0"></nav>
+  <button class="tam" id="tam" type="button" title="Ekranlar 1–9 ve 0, tam ekran F">Tam ekran (F)</button>
+</header>
+<main id="ekran" tabindex="-1"><p class="yukleniyor">Sonuçlar yükleniyor</p></main>
+<p id="veri-zamani" title="Sonuç dosyalarının son değişim zamanı">Veri: <time>—</time></p>
+<div id="ipucu" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
